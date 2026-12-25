@@ -72,9 +72,13 @@ function phase(m){if(day.closed||m<465||m>=1095)return'closed';if(m<570)return'f
  if(day.walk){if(m>=day.walk&&m<day.walkEnd)return'walk';if(m<day.walk||m<690)return'free'}else{if(m<600)return'free';if(m<670)return'play';if(m<690)return'free'}
  if(m<735)return'lunch';if(m<day.nap-3)return'free';if(m<day.napEnd+3)return'nap';if(m<day.snack)return'free';if(m<day.snack+25)return'snack';if(m<1092)return'free';return'end'}
 // ---- grid path ----
-const cell=v=>Math.floor(v*2);let yardOn=false;const free=(i,j)=>!(i<2&&j>=15&&j<=22)&&i>=0&&j>=0&&i<36&&j<28&&!BLK[j*36+i]&&(yardOn||!(i>=16&&j<14));
+const cell=v=>Math.floor(v*2);// ひよこ組のボールプール。遊ぶ子だけが入り、ほかの人はよけて歩く
+const poolAt=(i,j)=>i>=10&&i<15&&j>=6&&j<11;
+let yardOn=false,bedBlk=null;const free=(i,j)=>!poolAt(i,j)&&!bedBlk?.has(j*36+i)&&!(i<2&&j>=15&&j<=22)&&i>=0&&j>=0&&i<36&&j<28&&!BLK[j*36+i]&&(yardOn||!(i>=16&&j<14));
 // お庭との出入りはドア(i=29)だけ
 const wallCut=(i,j,a,b)=>(i>=16||a>=16)&&(j<14)!=(b<14)&&!(i==29&&a==29);
+// おひるねの終わりごろ、先に起きた子や差し入れが、まだ寝ている子の布団に乗らないようにする
+function bedTick(ph,m){if(ph!='nap'||m<day.napEnd-9){bedBlk=null;return}bedBlk=new Set();for(const k of kids)if(k.st=='in'&&k.pose=='sleep'){const[x,y]=seat(k,beds);for(let j=cell(y);j<=cell(y+1.85);j++)for(let i=cell(x);i<=cell(x+1.1);i++){const a=i/2+.25,b=j/2+.25;if(a>x-.05&&a<x+1.15&&b>y-.05&&b<y+1.9)bedBlk.add(j*36+i)}}}
 function near(x,y){let bi=0,bd=1e9;for(let j=0;j<28;j++)for(let i=0;i<36;i++)if(free(i,j)){const d=(i/2+.25-x)**2+(j/2+.25-y)**2;if(d<bd){bd=d;bi=j*36+i}}return bi}
 function route(x,y,tx,ty){const s=near(x,y),e=near(tx,ty);const prev=new Int16Array(1008).fill(-1);const q=[e];prev[e]=e;for(let h=0;h<q.length&&prev[s]<0;h++){const c=q[h],i=c%36,j=c/36|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+dx,b=j+dy;if(!free(a,b)||prev[b*36+a]>=0||wallCut(i,j,a,b))continue;if(dx&&dy&&(!free(a,j)||!free(i,b)))continue;prev[b*36+a]=c;q.push(b*36+a)}}
  const out=[];if(prev[s]>=0){let c=s,g=0;while(c!=e&&g++<400){c=prev[c];out.push([c%36/2+.25,(c/36|0)/2+.25])}}out.push([tx,ty]);return out}
@@ -82,6 +86,7 @@ function go(a,x,y,then){if(a.pose=='tunnel')outTunnel(a);if(a.pose=='house'){a.x
  yardOn=a.kind=='sen'||a.room=='C';
  // 行き先が手前の壁や家具の中にならないようにする
  if(x<17.9&&y>13.3&&y<16)y=13.3;if(a.kind=='sen'&&x>0&&x<17.9&&y<14&&!free(cell(x),cell(y))){const c=near(x,y);x=c%36/2+.25;y=(c/36|0)/2+.25}
+ if(a.kind!='sen'&&poolAt(cell(x),cell(y))&&a.sp?.[3]!='pool'){const c=near(x,y);x=c%36/2+.25;y=(c/36|0)/2+.25}
  a.path=route(a.x,a.y,x,y);yardOn=false;a.then=then||null;a.cr=a.ren?!a.toddle:a.age===0||(a.age===1&&a.room=='A'&&Math.random()<.6);a.rest=0;a.restEvery=0;if(a.ren&&a.st=='in'){const n=Math.floor(pathLen(a)/ROOM_SPAN);if(n)a.restEvery=a.restIn=pathLen(a)/(n+1)}if(a.pose!='carry')a.pose='go'}
 // れんは部屋の端から端くらい動くごとに一回座って休む
 const ROOM_SPAN=6;
@@ -307,7 +312,7 @@ function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dn
   for(const s of sens){senTick(s,ph,m);if(s.st=='in')step(s,d);s.f+=d*2}}
  for(const v of visits)visitTick(v,d);
  for(const i of items)giftTick(i,d);
- oballTick(d);neoTick(d,ph,m);evTick(d,ph,m);moriTick(d);leafTick(d);
+ bedTick(ph,m);oballTick(d);neoTick(d,ph,m);evTick(d,ph,m);moriTick(d);leafTick(d);
  fx=fx.filter(f=>f.t>mt);items.forEach(i=>{if(mt>i.t)i.kids.forEach(k=>{k.item=null;k.until=0})});items=items.filter(i=>mt<=i.t)}
 // ---- people walking past ----
 let pass=[],passAt=6,passN=0;

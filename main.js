@@ -46,16 +46,18 @@ function playProp(a){
  for(const [word,prop] of [['ガラガラ','rattle'],['ぬいぐるみ','bear'],['人形','doll'],['おままごと','pan'],['どうぞ','apple'],['おえかき','pen'],['作りで','pen'],['アートで','pen'],['シール','sticker']])if(text.includes(word))return prop
 }
 // れんの目：いつもは まんまる(0)。場面で てん(1)・にこにこ(4)・ねむそう(5)
+const nemuEye=()=>[5,10,11][hash(Math.floor(mt/10),7,83)*3|0]; // ねむい顔は10秒ごとに3つからランダム
 function renEye(a){const m=tod(T),p=a.pose,ph=phase(m);
  if(a.laugh>mt||a.pk)return 4;
  if(a.st=='visit')return m>900?4:1;
- if(a.path.length&&a.rest>0)return a.rest<2.5?5:1;
+ if(a.path.length&&a.rest>0)return a.rest<2.5?nemuEye():1;
  if((a.item&&!a.path.length)||['eat','pool','cheer','slide'].includes(p))return 4;
  if(p=='support')return a.u>1.5&&a.u%9<5?4:0;
- if((m>=735&&m<day.nap+12)||(m>=day.napEnd-5&&m<day.napEnd+25))return 5;
  if(a.path.length)return 0;
+ // ねむい時間：ねむい顔→目をあける、をくり返す
+ if((m>=735&&m<day.nap+12)||(m>=day.napEnd-5&&m<day.napEnd+25))return mt%10<6.5?nemuEye():0;
  if(p=='look'||ph=='meet'||/じーっ|見てる/.test(a.txt||''))return 1;
- if(m>=1035&&mt%12<4)return 5;
+ if(m>=1035&&mt%10<3.5)return nemuEye();
  return mt%13<4?4:0}
 function look(a){const o={...a.o};if(a.umb)o.umb=a.umb;if(a.ren)o.eye=renEye(a);if(a.kind=='kid'&&inYard(a)&&!o.hat)o.hat='sun';let p=a.pose,f=a.f|0;if(a.laugh>mt&&!a.ren&&a.age!==0&&!a.path.length&&(p=='sit'||p=='stand'))p='cheer';let pose='stand',icon=null,dz=0;const kid=a.kind=='kid';
  if(p=='go'){pose=kid&&a.cr&&(a.ren||!a.spd)?'crawl':'walk';if(a.ren&&!a.cr)o.balance=1}
@@ -265,7 +267,7 @@ function draw(){const m=tod(T),w=wxNow(),dk=dark(),sn=w=='snow';const tk=dk.n>.6
  [...NAPC,NAPD].forEach((p,i)=>sens.some(s=>s.st=='in'&&!s.path.length&&String(s.ph).startsWith('nap')&&BREAKS.some(b=>b[0]==s.pose)&&Math.hypot(s.x-p[0],s.y-p[1])<.3)&&L.push([p[0]+p[1]-.05,()=>chair(p[0],p[1],['#e5484d','#2f7fd0','#ffc21f','#3fae5a','#f0782b'][i])]));
  traffic(L);slotMachine(L);
  if(!napT)L.push([14.75,playHouse]);
- for(const k of kids){if((k.st=='in'&&k.pose!='sleep'&&k!==houseKid()&&!(k.pose=='tunnel'&&k.tin)&&!(k.pose=='ride'&&k.item))||k.st=='out')L.push([k.x+k.y+(k.pose=='pool'?1.2:k.pose=='slide'?.9:0),()=>k.pose=='tunnel'&&k.st=='in'?tunnelPerson(k):person(k)])}
+ for(const k of kids){if((k.st=='in'&&k.pose!='sleep'&&k!==houseKid()&&!(k.pose=='tunnel'&&k.tin)&&!(k.pose=='ride'&&k.item))||k.st=='out')L.push([k.x+k.y+(k.pose=='pool'?(k.x<8?0:1.2):k.pose=='slide'?.9:0),()=>k.pose=='tunnel'&&k.st=='in'?tunnelPerson(k):person(k)])}
  L.push([6.9,playTunnel]);
  for(const v of visits)if(v.type=='out'&&v.has=='k')L.push([v.k.x+v.k.y,()=>person(v.k)]);
  const carry=(a,k)=>{const[sx,sy]=P(a.x,a.y);const h=a.pose=='hold'?14:8;babe(k,sx+(a.pose=='hold'?a.dir*7:a.dir*3),sy-h,a.dir)};
@@ -424,9 +426,9 @@ const FOOD=['banana','milk','onigiri','ichigo','senbei','shokupan','yogurt','rin
 let gmsg='押すと、れんくんだけに届く。オーボールは、投げる場所を選べる。';
 // いま渡せない時の返事。何をしていて、いつなら渡せるかを言う。渡せる時は空
 function whyNot(art){const m=tod(T),ph=phase(m),k=kids[0],ev=art=='oball'&&day.ev,ok=p=>p=='free'||p=='play'&&!ev;if(day.closed)return'きょうは園がおやすみ。また こんどね。';
- if(k.st!='in'&&ph!='walk'&&ph!='nap')return m<k.arr+2?`れんくんは まだおうち。${hm(k.arr)}ごろに来るよ。`:'れんくんは もう おうちに帰ったよ。また あしたね。';if(ok(ph)&&k.pose!='sleep')return'';
- let x=Math.ceil(m);while(x<1085&&!ok(phase(x)))x++;const when=x<1085?`おわったらね（${hm(x)}から）。`:'また あしたね。';
- return{meet:'いまは あさの会で おうた中だから、',play:`いまは ${day.ev?.n||day.play}の まっさいちゅうだから、`,lunch:'いまは 給食を もぐもぐ中だから、',nap:'しーっ。いまは おひるね中だから、',snack:'いまは おやつを もぐもぐ中だから、',walk:'いまは おさんぽ中だから、',end:'もうすぐ おむかえだから、',free:'まだ ねむねむだから、',closed:'園がしまってるから、'}[ph]+when}
+ if(k.st!='in'&&ph!='walk'&&ph!='nap')return m<k.arr+2?`れんくんは まだおうち。${hm(k.arr)}ごろに来るよ。`:'れんくんは もう おうちに帰ったよ。また あしたね。';const up=day.napEnd+k.wake;if((ok(ph)||ph=='nap'&&m>up)&&k.pose!='sleep')return'';
+ let x=Math.ceil(m);if(ph=='nap'&&m<=up)x=Math.ceil(up+.1);else while(x<1085&&!ok(phase(x)))x++;const when=x<1085?`おわったらね（${hm(x)}から）。`:'また あしたね。';
+ return{meet:'いまは あさの会で おうた中だから、',play:`いまは ${day.ev?.n||day.play}の まっさいちゅうだから、`,lunch:'いまは 給食を もぐもぐ中だから、',nap:k.pose=='sleep'?'しーっ。いまは おひるね中だから、':'もうすぐ おひるねだから、',snack:'いまは おやつを もぐもぐ中だから、',walk:'いまは おさんぽ中だから、',end:'もうすぐ おむかえだから、',free:'まだ ねむねむだから、',closed:'園がしまってるから、'}[ph]+when}
 function gift(q){const k=kids[0],no=hasGift(q[0])?whyNot(q[0]):SPECIAL.includes(q[0])?'スロットの大当たり（⭐か777）で もらえる。':'スロットの当たり（🍒か🍋）で もらえる。';
  if(no){gmsg=no;toast(no)}else if(q[0]=='oball')return aimOn();else{const[x,y]=giftSpot(k);items=[];k.item=null;items.push({x,y,art:q[0],txt:q[2],t:mt+40,kids:[]});didAdd('g:'+q[0]);sparkles.push({at:performance.now(),pos:P(x,y,8),day:day.n});gmsg='れんくんに'+q[1]+'を届けた！'}uiKey='';ui(true)}
 // ---- オーボール：投げる場所を自分で決める ----

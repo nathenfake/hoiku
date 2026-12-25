@@ -132,7 +132,7 @@ function human(o){
   else{R(OUT,e1,ey,1,3);R(OUT,e2,ey,1,3)}
   R('#ff9f9a',e1-2,ey+3,2,1);R('#ff9f9a',e2+1,ey+3,2,1);
   if(m=='cry'){R('#6cc4ff',e1,ey+3,1,2);R('#6cc4ff',e2,ey+3,1,2);R('#a8323e',e1+2,ey+3,2,2)}
-  else if(m=='happy')R('#c84a4a',e1+2,ey+3,2,2);else R('#b0563f',e1+2,ey+3,2,1);
+  else if(m=='happy')R('#c84a4a',e1+2,ey+3,2,2);else if([5,10,11].includes(o.eye)&&!o.blink){R('#c8584a',e1+1,ey+3);R('#c8584a',e1+4,ey+3);R('#c8584a',e1+2,ey+4,2,1);if(o.eye!=11)R('#a8434a',e1+2,ey+3,2,1)}else R('#b0563f',e1+2,ey+3,2,1);
  }
  // サンタのひげとベルト、鬼のとらがら。頭や体と一緒に動くように、ここで描く
  if(o.wear=='santa'&&!back){R('#fff',hx+1,ey+2,w-2,3);R('#fff',hx+2,ey+5,w-4,3);R('#fff',hx+4,ey+8,w-8,2);R('#d0605c',hx+(w>>1)-1,ey+3,3,1);const by=hy+h-1,bx=cx-(bw>>1);R('#2b2238',bx,by+8,bw,2);R('#ffd23f',cx-1,by+8,3,2)}
@@ -211,17 +211,19 @@ function human(o){
  g.putImageData(lit,0,0);
  P.forEach(p=>R(OUT,p[0],p[1]));
  SPR.set(k,c);return c}
-function eyes(R,n,a,b,y){const D=OUT,W='#fff',each=f=>{f(a,1);f(b,-1)};
+function eyes(R,n,a,b,y){const D=OUT,W='#fff',each=f=>{f(a,1);f(b,-1)},nemu=()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y+1);R(D,q+1,y+2);R(D,q+2,y+1)}); // ねむい顔は3つ：5ぽかん 10大あくびとなみだ 11よだれ
  [()=>each(x=>{R(D,x,y,2,3);R(W,x,y)}),
   ()=>each(x=>R(D,x,y+1,1,2)),
   ()=>each(x=>R(D,x,y,1,3)),
   ()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y,3,3);R(W,q,y);R(W,q+2,y+2)}),
   ()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y+2);R(D,q+1,y+1);R(D,q+2,y+2)}),
-  ()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y+1,3,1);R(D,q+1,y+2,1,1)}),
+  ()=>{nemu();R('#a8434a',a+3,y+4,2,1)},
   ()=>each((x,s)=>{R(D,x,y+1,2,2);R(D,s>0?x-1:x+2,y+2)}),
   ()=>each((x,s)=>{R(D,x,y+1,2,2);R('#8a5a3c',s>0?x-1:x+1,y-2,2,1);R('#8a5a3c',s>0?x+1:x,y-1)}),
   ()=>each((x,s)=>{R(D,x,y,2,3);R(W,x+(s>0?1:0),y);R(D,s>0?x-1:x+2,y-1)}),
-  ()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y-1,3,4);R(W,q,y-1,1,2);R('#7a4a2c',q+1,y+2,2,1);R(W,q+2,y+1)})][n]()}
+  ()=>each((x,s)=>{const q=s>0?x-1:x;R(D,q,y-1,3,4);R(W,q,y-1,1,2);R('#7a4a2c',q+1,y+2,2,1);R(W,q+2,y+1)}),
+  ()=>{nemu();R('#a8434a',a+2,y+4,4,3);R('#ff9f9a',a+3,y+6,2,1);R('#6cc4ff',b+2,y+2,1,2)},
+  ()=>{nemu();R('#8fd4ff',a+5,y+5,1,2)}][n]()}
 const EYEN=['まんまる','てん','たてなが','くりくり','にこにこ','ねむそう','たれ目','きりっ','ぱっちり','うるうる'];
 // れんの服 10着(パステル)
 const RENW=[
@@ -242,6 +244,45 @@ function pix(rows,out=1){const k=rows.join('/')+out;let c=SPR.get(k);if(c)return
  c=document.createElement('canvas');c.width=w+2;c.height=h+2;const g=c.getContext('2d');const on=(x,y)=>rows[y]&&rows[y][x]&&rows[y][x]!='.';
  for(let y=-1;y<=h;y++)for(let x=-1;x<=w;x++){if(on(x,y))g.fillStyle=PAL[rows[y][x]];else if(out&&(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1)))g.fillStyle=OUT;else continue;g.fillRect(x+1,y+1,1,1)}
  SPR.set(k,c);return c}
+// ---- 外の動物：人と同じドットの細かさで、影とふちどりをつけて描く。左向き。f＝0立ち 1・2歩き、bl＝まばたき ----
+const BSZ={kitsune:[32,23],risu:[28,23],usagi:[25,25],tanuki:[30,23],araiguma:[31,23],anaguma:[32,20],kuroneko:[29,23],harinezu:[25,17],kame:[27,17],kaeru:[21,17],kasakaeru:[25,26],katatsumuri:[29,20],kara:[17,17],karugamo:[27,21],kiji:[36,22],okojo:[31,18],shika:[31,32],tonakai:[34,34],enaga:[24,18],hitsuji:[32,24]};
+function beast(k,f=0,bl=0){const key='B/'+k+f+bl;let c=SPR.get(key);if(c)return c;const[W,H]=BSZ[k],px=new Array(W*H).fill(0);
+ const mix=(a,q)=>{if(a.length<5)a=a.replace(/[^#]/g,'$&$&');const n=parseInt(a.slice(1),16),t=q>0?[255,250,235]:[38,28,66],u=Math.abs(q);return'#'+[n>>16,n>>8&255,n&255].map((v,i)=>Math.round(v+(t[i]-v)*u).toString(16).padStart(2,'0')).join('')};
+ const S=(q,x,y)=>{if(x>0&&y>0&&x<W-1&&y<H-1)px[y*W+x]=q},B=(q,x,y,w=1,h=1)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)S(q,x+i,y+j)};
+ // だ円。上の左を明るく、下を暗く。rimをつけると、うしろの体との境目に線が入る
+ const E=(q,x,y,rx,ry,rim=0)=>{const lo=mix(q,-.2),hi=mix(q,.24);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const u=(i+.5-x)/rx,v=(j+.5-y)/ry,r=u*u+v*v;if(r<=1)S(v>.42||u>.72&&v>-.2?lo:u+v<-.72?hi:q,i,j);else if(rim&&px[j*W+i]&&((i+.5-x)/(rx+1))**2+((j+.5-y)/(ry+1))**2<=1)S(mix(q,-.42),i,j)}};
+ const ear=(q,x,y,h,inn)=>{for(let j=0;j<h;j++)B(q,x-(j>>1),y+j,1+(j>>1)*2+(j&1));if(inn)B(inn,x,y+2,1,h-2)};
+ const eyes=(a,b,y,q='#242340')=>{for(const x of[a,b])if(bl)B('#242340',x,y+1,2);else{B(q,x,y,2,2);S('#fff',x,y)}};
+ const legs=(q,xs,y,n=2)=>xs.forEach((x,i)=>{const up=f&&i%2==f-1;B(i%2?mix(q,-.15):q,x-(up?1:0),y,n,H-1-y-(up?1:0))});
+ const N='#8a5a3c',K='#242340',P1='#ff9db5',CR='#f3dcb8';
+ const deer=(q,big)=>{const o=big?3:0;legs(mix(q,-.22),[12+o,15+o,22+o-1,25+o-1],22+(big?1:0));E(q,19+o,19,8-(big?.5:0),4.6);E(CR,18+o,22,5,1.6);E('#fff',27+o-1,16.5,1.8,1.8);
+  for(let j=0;j<8;j++)B(j<2?mix(q,.1):q,9+o+(j>>1),11+j,5);if(big)E('#f2e4d0',12+o,17,2.6,3.4);else[[16,16],[20,17],[23,16],[18,19],[22,19]].forEach(p=>B('#fff',p[0],p[1]));
+  E(q,8+o,9.5,4.8,3.8,1);E(CR,4.6+o,11,2.8,2);B(big?'#e5484d':K,2+o-(big?1:0),10,big?3:2,big?2:1);B(q,12+o,6,3,2);B(P1,13+o,7);eyes(5+o,9+o,8);
+  const A=big?'#a87c4f':'#c9a06a';for(const x of[6+o,10+o]){B(A,x,big?1:2,1,big?6:4);B(A,x-2,big?2:3,2);B(A,x-2,big?1:2);if(big){B(A,x+1,4,2);B(A,x+2,3)}}};
+ const frog=y=>{const g='#6cc26a';E('#3f9a55',4,y+12.5,3,2.2);E('#3f9a55',17,y+12.5,3,2.2);E(g,10.5,y+9,7.5,5.5);E('#fdf3c8',10.5,y+11.8,5,2.6);E(g,6,y+4,2.9,2.9);E(g,15,y+4,2.9,2.9);eyes(5,14,y+3);B('#2f7a45',7,y+8,7);B('#2f7a45',6,y+7);B('#2f7a45',14,y+7);B(P1,4,y+8,2);B(P1,15,y+8,2);B('#3f9a55',7,y+14,2);B('#3f9a55',12,y+14,2)};
+ const D={
+ kitsune(){const o='#ee8a3a';E(o,25,10,5.2,4.6);E('#fff',28,7.5,2.6,2.8);legs('#5d3527',[11,14,20,23],17);E(o,17.5,14.5,8,4.5);E('#fff3e0',14,17,4,1.8);ear(o,6,1,5,'#5d3527');ear(o,12,1,5,'#5d3527');E(o,9,9,6,4.8,1);E('#fff3e0',7.5,11.5,4.4,2.2);B(K,3,10,2);eyes(5,10,8);B(P1,12,11,2)},
+ risu(){const n='#9a623c';E('#7a4a2e',21,8.5,5.4,7.3);E('#c99566',21.5,8,2.6,4.8);E(n,13,15,6,5.4);E(CR,10.5,16.5,3.2,3.6);legs('#7a4a2e',[8,14],20,3);ear(n,6,1,4,P1);ear(n,12,1,4,P1);E(n,9,8.5,5.6,4.7,1);E(CR,7.5,11,3.8,1.9);B(K,4,9.5|0);eyes(5,10,7);B(P1,12,10,2);B(n,7,14,3,2)},
+ usagi(){const w='#f7f4f2';E(w,7.5,5,1.9,4.6);E(w,12,5,1.9,4.6);B(P1,7,3,1,4);B(P1,12,3,1,4);E('#fff',21.5,17,2.2,2.2);E(w,15,18,6.6,5);legs('#e4dde2',[8,16],22,4);E(w,9,12.5,5.6,4.5,1);eyes(5,10,11);B(P1,7,13,2);B('#ffc4d0',4,14,2);B('#ffc4d0',12,14,2)},
+ tanuki(){const n='#a47350',d='#4b3530';E(n,24.5,13.5,4.4,3.3);B(d,27,11,1,5);B(d,24,11,1,5);legs(d,[10,13,18,21],18);E(n,16,14.5,7,5.2);E(CR,14.5,17,4.4,2.4);E(d,5.5,3.8,2.1,2.1);E(d,13.5,3.8,2.1,2.1);E(n,9.5,9,6.6,5.3,1);E(d,6.3,9,2.5,2,0);E(d,12.6,9,2.5,2,0);E(CR,9.3,11.7,3,2);B(K,8,10,2);for(const x of[6,12])if(bl)B('#fff',x,9,2);else{B('#fff',x,8,2,2);B(K,x,8,1,2)}},
+ araiguma(){const g='#9a9dab',d='#3d3c4e';E(g,25.5,12,4.2,3.6);for(const x of[23,26,28])B(d,x,8,1,8);legs(d,[10,13,19,22],18);E(g,16.5,14.5,7,5);E('#d9dbe4',14.5,17,4.2,2);ear(g,5,1,4,'#fff');ear(g,13,1,4,'#fff');E(g,9.5,8.8,6.4,5,1);E('#fff',9.5,7,4.8,1.6);E(d,6,9,2.7,1.8);E(d,13,9,2.7,1.8);E('#fff',9.3,11.6,2.9,1.9);B(K,8,10,2);for(const x of[6,12])if(!bl)B('#fff',x,8)},
+ anaguma(){const n='#8b7768',d='#453a3e';E(n,27.5,12,2.8,1.8);legs(d,[10,13,21,24],15);E(n,18,11.5,9.5,5.3);E(d,17,15.2,7,1.6);E('#fbf6ee',8.5,9.5,6,4.8,1);for(let j=0;j<6;j++){B(d,5-(j>3?1:0),5+j,2);B(d,11,5+j,2)}E('#fbf6ee',5,12,2.6,1.7);B(K,3,11,2);for(const x of[5,11])if(!bl)B('#fff',x,8);B(P1,8,11,2);B(d,12,4,2,2)},
+ kuroneko(){const k='#3d3a55';for(let j=0;j<11;j++)B(k,23+(j<4?1:j<7?2:1),4+j,2);B(k,22,3,3,2);legs('#2f2c45',[10,13,18,21],18);E(k,16.5,14.8,7.3,4.6);ear(k,5,1,5,P1);ear(k,12,1,5,P1);E(k,9,9,6,4.8,1);for(const x of[5,11])if(bl)B('#ffd23f',x,9,2);else{B('#ffd23f',x,8,2,2);B(K,x+1,8,1,2)}B(P1,8,11);B('#fff',7,12,1);B('#fff',9,12,1);B('#e5484d',7,14,7);B('#ffd23f',9,14,2,2)},
+ harinezu(){const n='#7d5640';E(n,14.5,8.5,8.6,6.9);for(let j=2;j<14;j++)for(let i=7;i<24;i++)if((i*2+j*3)%7==0&&px[j*W+i])B('#d9b48a',i,j,1,2);for(let i=0;i<8;i++)B(n,8+i*2,1+(i<2||i>5?1:0)*2);legs('#c48f66',[9,17],14,3);E(CR,6,10.5,4.8,3.8,1);B(K,1,10,2,2);eyes(4,8,8);B(P1,6,12,2);E('#b98560',10,6.5,1.8,1.8)},
+ kame(){const s='#4f9a5c';legs('#c6b06a',[8,19],13,4);E('#c6b06a',24.5,12.5,1.8,1.2);E('#d8c47c',5,9,4,3.5);eyes(2,5,8);B(P1,6,10,1);E(s,15.5,8.5,8.6,6.6,1);for(const[x,y]of[[12,6],[18,6],[15,10],[9,10],[21,10]]){B('#2f7a45',x-1,y-1,3,1);B('#2f7a45',x-2,y,1,2);B('#2f7a45',x+2,y,1,2);B('#8ccf7e',x-1,y,3,2)}B('#e6d79a',8,13,15)},
+ kaeru(){frog(0)},
+ kasakaeru(){frog(9);const l='#4fae5e';E(l,12.5,6.5,11,5.2);for(let i=0;i<9;i++){B('#2f7a45',12,2+i);if(i<5){B('#8bd382',11-i*2,4+i,1);B('#8bd382',14+i*2,4+i,1)}}for(const x of[5,11,17])for(let i=0;i<3;i++)px[(11-0)*W+x+i]=0;B('#2f7a45',19,11,1,9);B('#6cc26a',18,18,3,2);B('#fff',7,4,2)},
+ katatsumuri(){const t='#e9c79c';E(t,14,16.8,12.5,2.4);for(let j=0;j<8;j++)B(t,3+(j>>2),9+j,5);B(t,3,3,1,6);B(t,8,3,1,6);B(K,2,2,2,2);B(K,8,2,2,2);if(!bl){S('#fff',2,2);S('#fff',8,2)}B(P1,3,12,2);B('#b0563f',4,14,2);shell(17.5,9)},
+ kara(){shell(8.5,8);B('#e9c79c',4,14,9,1)},
+ karugamo(){const n='#9b7454';legs('#f08c3a',[10,15],17);E(n,24,11,2,1.6);E(n,15,13,8.5,4.6);E('#6b4c3a',17,12,5.6,2.8);B('#4a78d6',18,13,3);B('#fff',18,14,3);for(const x of[9,11,13])B('#6b4c3a',x,15);E('#c9a47e',7.5,6.5,4.6,4.2,1);E('#6b4c3a',7.5,3.6,3.9,1.6);B('#6b4c3a',4,7,5);B('#4b4038',1,8,4,2);B('#ffd23f',1,8,1,2);eyes(6,9,5);B(P1,7,9,2)},
+ kiji(){const g='#2f8f6a';for(let i=0;i<13;i++){B(i%3?'#c9a06a':'#6b4c3a',22+i,11-(i>>1),1,3)}legs('#c48f66',[13,18],17);E('#8a4f3c',16.5,13,7.5,4.6);E(g,11.5,13.5,4,3.9);for(const[x,y]of[[15,11],[18,12],[21,11],[17,14],[20,14]])B('#f0c48a',x,y);E('#a58be0',18,15,3,1.4);B('#fff',9,10,5);E(g,8,6.5,4,4,1);E('#e5484d',7.2,7,2.5,2.1);B(g,11,2,2,2);B('#ffd23f',2,7,3,2);eyes(6,9,5)},
+ okojo(){const w='#fbf8f4';B(w,23,7,3,3);B(w,25,5,3,3);E(K,28,4,2,2.5);legs('#e4dde2',[9,12,20,23],14);E(w,16.5,11.5,9.5,3.9);ear(w,5,1,3);ear(w,11,1,3);E(w,8.5,7,5.6,4.3,1);eyes(5,10,6);B('#e88aa0',7,8,2);B('#ffc4d0',4,9,2);B('#ffc4d0',12,9,1)},
+ shika(){deer('#b87a4a',0)},tonakai(){deer('#8a5f45',1)},
+ enaga(){const w='#fffdfa';for(let i=0;i<9;i++)B(i%2?'#4b3b46':'#2f2a3a',14+i,7-(i>>1),1,3);legs('#4b3b46',[8,12],15,1);E(w,10,9.5,7.6,6.3);E('#4b3b46',14.5,8.5,3,3.4);E('#d99aa6',14,11.6,2.4,1.6);B('#fff',13,7,2);eyes(4,9,7);B('#4b3b46',7,9);B('#ffc4d0',3,10,2);B('#ffc4d0',10,10,2)},
+ hitsuji(){const w='#fbf6ea';legs('#6b5a5c',[11,14,21,24],19);for(const[x,y,r]of[[13,9,4.5],[18,7.5,5],[23.5,9,4.5],[25.5,13,4],[22,15.5,4.5],[16.5,16,4.8],[12,14,4.5],[18.5,12,6]])E(w,x,y,r,r*.95);for(const[x,y]of[[16,10],[21,9],[24,13],[19,14],[14,15]]){B('#d9cfc4',x,y,2);B('#d9cfc4',x+2,y-1)}E('#ecc9a0',7.5,11.5,4.8,5,1);E(w,8.5,6.5,4.6,2.8);B('#ecc9a0',12,9,3,2);B(P1,13,10);eyes(4,9,10);B('#b0563f',6,14,2);B(P1,3,13,1);B(P1,10,13,2)}};
+ function shell(x,y){const a='#b8713f';E(a,x,y,7,6.8,1);E('#e39a52',x-.3,y+.2,4.7,4.6);E(a,x-.2,y+.2,3,2.9);E('#f0b878',x,y+.4,1.5,1.4);B('#8a4f3c',x+4|0,y-2|0,1,4)}
+ D[k]();c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');for(let j=0;j<H;j++)for(let i=0;i<W;i++){const q=px[j*W+i],on=(a,b)=>a>=0&&b>=0&&a<W&&b<H&&px[b*W+a];if(q)g.fillStyle=q;else if(on(i-1,j)||on(i+1,j)||on(i,j-1)||on(i,j+1))g.fillStyle='#242340';else continue;g.fillRect(i,j,1,1)}
+ SPR.set(key,c);return c}
 const M=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,v.split('/')]));
 const ART=M({
 neko:'n..n....../nnnn....n./nKnKn...n./nnpnn..nn./.nnnnnnnn./..nnnnnnn./..n.n.n.n.',
@@ -253,6 +294,16 @@ hato:'.ee...../eKe...../oeevv.../..eeeeee/..eeeee./...r.r..',
 mai:'....ooo../y.yootoo./y.yototo./yyyoottoo/.yyyoooo./.yyyyyyyy',
 kabuto:'n..n..n/.nnnnn./...n.../n.nnn.n/.nnnnn./nnnonnn/.nnonn./nnnonnn/..nnn..',
 yuki:'..bbb../.bbbbb./.wwwww./wwKwKww/wwwowww/.wwwww./rrrrrrr/wwwrwww/wwwKwww/wwwwwww/wwwKwww/.wwwww.',
+// 天気で出る外の動物
+katatsumuri:'K.K......../.t.t..nnn../.tt..noonn./.ttt.nonon./..tttnnoon./.tttttttttt',
+kara:'.nnn./noonn/nonon/nnoon/ttttt',
+karugamo:'..nnn......./.tKtn......./yyttt....../..ttt.....n./..nnneeeennn/..nnneeeeen./...nneeeee../....o..o....',
+kasakaeru:'..ddddddd../.dgggdgggd./ddgggdgggdd/.....d...../.gg..d.gg../gKgggggKg../ggggggggg../gyyyyyyyg../.gwwwwwg.../dd.ggg.dd..',
+anaguma:'.nn........../wKwwn......../wwKKwnn...../KwwwKnnnnn../.wwwwnnnnnnn/..KKnnnnnnn./..KKKttttKK./..KK.....KK.',
+okojo:'.w..w......./wwwwww....../wKwwKw....KK/wwpwww..wwwK/.wwwwwwwww../..wwwwwwww../..ww...ww...',
+shika:'t..t......./.tt.t....../..nnn....../.nKnnn...../nnnnnn...../...nnnnnnn./...nwnnwnnw/...nnnnnnnn/...nttttnn./...n.n..n.n/...K.K..K.K',
+enaga:'..wwww...../.wwwwwww.../wKwwKwwKK../wwKwwwKKnKK/.wwwwwwpK../..wwwww..../...K.K.....',
+hitsuji:'....www.ww.../.wwwwwwwwww./ttwwwwwwwwww/tKtwwwlwwwww/ttttwwwwwlww/.tt.wlwwwww./....wwwwwww./....e.e.e.e.',
 tanuki:'n...n..../nnnnn..../KKnKK..nn/nwKwn.nKK/.nnnnnnn./.nttttnn./.nttttn../..KK.KK..',
 obake:'..www../.wwwww./wwKwKww/wwwwwww/wpwKwpw/.wwwwww/.wwwwww/..w.w.w',
 ufo:'....sss..../...sswss.../..eeeeeee../.eyeeyeeye./..eeeeeee../...y.y.y...',
