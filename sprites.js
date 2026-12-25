@@ -1,4 +1,11 @@
+// オーボール：あみ目のボール。rを変えるところがる
+const oballC=[];
+function oballArt(r=0){r=((Math.round(r)%6)+6)%6;if(oballC[r])return oballC[r];const c=document.createElement('canvas');c.width=c.height=13;const g=c.getContext('2d'),C=['#e5484d','#ffc42e','#4fb35a','#3f8fe0','#f58a35','#9a6fd6'],q=r*Math.PI/18;
+ for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++){const l=Math.hypot(x,y);if(l>6.3)continue;let hole=l<1.5;for(let k=0;k<6;k++)if(Math.hypot(x-4*Math.cos(q+k*Math.PI/3),y-4*Math.sin(q+k*Math.PI/3))<1.35)hole=true;
+  g.fillStyle=l>5.3?'#26304f':hole?'rgba(255,255,255,.55)':C[((Math.floor((Math.atan2(y,x)-q+Math.PI/6)/(Math.PI/3))%6)+6)%6];g.fillRect(x+6,y+6,1,1)}
+ return oballC[r]=c}
 const heldArt={
+ oball:['',-6,1],
  rattle:['.yyy./yrwry/ywwwy/yrrry/.yyy./..s../..b../.bbb.',5,-5],
  bear:['nn...nn/ntnnntn/.nKnKn./.ntwtn./..nnn../nnyyynn/.nyyyn./.nn.nn.',-4,-2],
  doll:['.pp.pp./.nnnnn./ntKtKtn/.ttttt./..rrr../.rpwpr./.ppppp./..t.t..',-4,-2],
@@ -8,7 +15,12 @@ const heldArt={
  sticker:['wwwww/wrwbw/wwwww/wgwow/wwwww',3,-1],
  horn:['.......y/.yr.r.yy/.yyyyyyy/yyyyyyyy/.yyy..yy/.......y',2,-3],
  milk:['..pp../..tt../.pppp./.wwww./.wwlw./.wwww./.ssss.',1,-3],
- banana:['.....n./....yy./...yyy./..yyyy./yyyyy../yyyy...',2,-2]
+ banana:['.....n./....yy./...yyy./..yyyy./yyyyy../yyyy...',2,-2],
+ onigiri:['..ww../.wwww./.wwww./wwKKww/wwKKww',-3,-1],
+ ichigo:['.g.g./ggggg/rryrr/.ryr./..r..',-2,-2],
+ senbei:['.ttt./twtwt/ttttt/twtwt/.ttt.',-2,-2],
+ bread:['.nnnn./nttttn/.nwwn./.nwwn./.nnnn.',-3,-2],
+ yogurt:['...ee/..ee./wwpww/sssss/swrws/.sss.',-2,-2]
 };
 // ---- people sprites (procedural pixel art, auto outline) ----
 const OUT='#242340';const SPR=new Map();
@@ -27,7 +39,7 @@ function human(o){
  const R=(q,x,y,w=1,h=1)=>{g.fillStyle=q;g.fillRect(x|0,y|0,w,h)};
  const {w=13,h=11,bw=9,bh=7,lh=4,skin='#ffd9b8',hc='#4a3428',hs='short',top='#f6c945',top2,bot='#5b7fc4',shoe='#fff6e6',pose='stand',f=0,back=0,deco,hat,sleeve=1,apron,skirt}=o;
  const sh='#f0b793',thin='#b98f72',cx=20,F=50;
- const walk=pose=='walk';const s=walk?[0,1,0,-1][f%4]:0,bob=walk&&f%2?1:0;
+ const walk=pose=='walk';const s=walk?[0,1,0,-1][f%4]:o.step||0,bob=walk&&f%2?1:0;
  const crawl=pose=='crawl',sit=pose=='sit',chair=pose=='chair',ren=hs=='ren';
  let hx,hy;const L=lh;
  if(pose=='head'){hx=cx-(w>>1);hy=F-h}
@@ -61,7 +73,7 @@ function human(o){
     return [x,y+lift];
    };
    const toy=(x,y,q)=>{R(OUT,x-2,y-2,5,5);R(q,x-1,y-2,3,5);R(q,x-2,y-1,5,3);R('#fff',x-1,y-1)};
-   if(['rattle','bear','doll','pan','apple','pen','sticker','horn','milk','banana'].includes(a)){
+   if(['rattle','oball','bear','doll','pan','apple','pen','sticker','horn','milk','banana','onigiri','ichigo','senbei','bread','yogurt'].includes(a)){
     hand(-1,2,2-t%2);hand(1,3,1-t)
    }else    if(a=='pool'){
     hand(-1,4,2-t);
@@ -90,7 +102,8 @@ function human(o){
    }
    if(a!='support'&&a!='pool'){hy-=t==3?1:0;hx+=n==1?1:n==6?-1:0}
   }else   if(o.balance){for(const x of [bx-4,bx+bw]){R(top,x,by+1,4,2);R(skin,x<bx?x-1:x+3,by,2,2)}}
-  else {arm(bx-2,s>0?-1:0,up);arm(bx+bw,s<0?-1:0,up||u2);}
+  // 傘を持つ側（umb：-1か1）は、下ろした腕を描かず肩だけ。手は brolly が描く
+  else {if(o.umb==-1)R(top,bx-2,by+1,2,4);else arm(bx-2,s>0?-1:0,up);if(o.umb==1)R(top,bx+bw,by+1,2,4);else arm(bx+bw,s<0?-1:0,up||u2);}
   if(apron&&!back){R(apron,bx+1,by+3,bw-2,lap?bh-3:sit||chair?bh-2:bh+2);R(apron,bx+2,by,1,3);R(apron,bx+bw-3,by,1,3);R('#fff',bx+(bw>>1)-1,by+5,3,2)}
   // 大人の正座：ひざを体の手前に出す（出さないと床に埋まって見える）
   if(lap){const y=F-5;
@@ -121,6 +134,9 @@ function human(o){
   if(m=='cry'){R('#6cc4ff',e1,ey+3,1,2);R('#6cc4ff',e2,ey+3,1,2);R('#a8323e',e1+2,ey+3,2,2)}
   else if(m=='happy')R('#c84a4a',e1+2,ey+3,2,2);else R('#b0563f',e1+2,ey+3,2,1);
  }
+ // サンタのひげとベルト、鬼のとらがら。頭や体と一緒に動くように、ここで描く
+ if(o.wear=='santa'&&!back){R('#fff',hx+1,ey+2,w-2,3);R('#fff',hx+2,ey+5,w-4,3);R('#fff',hx+4,ey+8,w-8,2);R('#d0605c',hx+(w>>1)-1,ey+3,3,1);const by=hy+h-1,bx=cx-(bw>>1);R('#2b2238',bx,by+8,bw,2);R('#ffd23f',cx-1,by+8,3,2)}
+ if(o.wear=='tora'){const bx=cx-(bw>>1);R('#2b2238',bx+1,F-9,2,3);R('#2b2238',bx+bw-4,F-8,2,3)}
  // hair
  const cap=(q,n,side=0)=>{for(let y=0;y<n;y++)R(q,hx+inset(y),hy+y,w-2*inset(y),1);if(side){R(q,hx,hy+n,1,side);R(q,hx+w-1,hy+n,1,side)}};
  const bk=back&&!crawl;const T=(x,y,a=1,b=1,q=hc)=>R(q,hx+x,hy+y,a,b);
@@ -151,6 +167,17 @@ function human(o){
   else if(hat=='sun'||hat[0]=='#'){const q=hat=='sun'?'#ffd84a':hat;H(q,1,-1,w-2,4);H(q,3,-2,w-6,1);H(q,-2,3,w+4,1)}
   else if(hat=='knit'){H('#6d8fe0',1,-1,w-2,3);H('#6d8fe0',3,-2,w-6,1);H('#fff',0,2,w,2);H('#fff',(w>>1)-1,-4,3,2)}
   else if(hat=='oni'){H('#f2b632',3,-3,2,3);H('#f2b632',w-5,-3,2,3)}
+  else if(hat.startsWith('hachi')){const q={R:'#e0353c',W:'#fff',B:'#3f7fd8'}[hat[5]];H(q,0,2,w,2);H('rgba(0,0,0,.12)',0,3,w,1);H(q,w-1,1,3,2);H(q,w,4,2,3)}
+  else if(hat=='hana'){H('#ff7fa5',1,-2,5,5);H('#ffb9cf',2,-3,3,1);H('#ffb9cf',0,-1,1,3);H('#ffb9cf',6,-1,1,3);H('#ffd23f',3,0,1,1)}
+  else if(hat=='eboshi'){H('#2b2238',3,-3,w-6,4);H('#2b2238',4,-6,3,3);H('#4a4460',4,-3,1,3);H('#ffd23f',2,1,w-4,1)}
+  else if(hat=='tiara'){H('#ffd23f',2,-1,w-4,2);H('#ffd23f',2,-3,2,2);H('#ffd23f',(w>>1)-1,-4,3,3);H('#ffd23f',w-4,-3,2,2);H('#e5484d',w>>1,-2,1,1)}
+  else if(hat=='kabuto'){H('#2f5bb5',1,-1,w-2,4);H('#2f5bb5',3,-3,w-6,2);H('#4a78d6',3,-2,3,1);H('#ffd23f',(w>>1)-1,-2,3,3);H('#ffd23f',2,-5,2,4);H('#ffd23f',w-4,-5,2,4);H('#2f5bb5',-1,3,2,3);H('#2f5bb5',w-1,3,2,3)}
+  else if(hat=='frog'){H('#5cb84f',0,-1,w,4);H('#5cb84f',2,-2,w-4,1);H('#5cb84f',1,-5,4,4);H('#5cb84f',w-5,-5,4,4);H('#fff',2,-4,2,2);H('#fff',w-4,-4,2,2);H('#2b2238',3,-4,1,2);H('#2b2238',w-4,-4,1,2);H('#ff9db5',1,1,2,1);H('#ff9db5',w-3,1,2,1)}
+  else if(hat=='star'){H('#4a78d6',1,1,w-2,1);H('#ffd23f',(w>>1),-5,1,7);H('#ffd23f',(w>>1)-3,-3,7,2);H('#ffd23f',(w>>1)-2,-1,5,2);H('#fff3b0',(w>>1),-3,1,2)}
+  else if(hat=='witch'){H('#5a4593',-2,1,w+4,2);H('#5a4593',2,-2,w-4,3);H('#5a4593',4,-4,w-7,2);H('#5a4593',6,-6,3,2);H('#f08c3a',2,0,w-4,1);H('#ffd23f',w>>1,0,2,1)}
+  else if(hat=='kabocha'){H('#f08c3a',0,-1,w,4);H('#f08c3a',2,-3,w-4,2);H('#d9702a',4,-3,1,6);H('#d9702a',w-5,-3,1,6);H('#4f9a4a',(w>>1)-1,-5,2,3)}
+  else if(hat=='cat'){H('#2b2238',1,-3,3,4);H('#2b2238',w-4,-3,3,4);H('#ff9db5',2,-1,1,2);H('#ff9db5',w-3,-1,1,2);H('#2b2238',2,0,w-4,1)}
+  else if(hat=='leaf'){H('#e4702f',(w>>1)-2,-3,5,3);H('#f0b52e',(w>>1)-1,-4,3,1);H('#c4482e',(w>>1),-3,1,4)}
  }
  if(hat=='santa'){
  R('#a62c44',hx+w-3,hy,2,2);R('#ff7970',hx+3,hy-2,3,1);R('#c7c7e5',hx+1,hy+3,w-2,1);
@@ -166,9 +193,9 @@ function human(o){
  if(o.outfit)wardrobePixels(o,R,hx,hy,w,h,crawl,sit,bk);
  if(o.act&&heldArt[o.act]){
   const t=[0,1,2,3,3,2,1,0][o.beat],b=hy+h;
-  const [pattern,dx,dy]=heldArt[o.act],c=pix(pattern.split('/'));
+  const [pattern,dx,dy]=heldArt[o.act],c=o.act=='oball'?oballArt(t):pix(pattern.split('/'));
   const x=cx+dx+(o.act=='rattle'?(t-1):0),y=b+dy-t;
-  if(['bear','doll','apple'].includes(o.act)){R(skin,cx-5,b+3-t,3,2);R(skin,cx+3,b+3-t,3,2)}
+  if(['bear','doll','apple','oball'].includes(o.act)){R(skin,cx-5,b+3-t,3,2);R(skin,cx+3,b+3-t,3,2)}
   else{R(top,cx+4,b+1,3,3);R(skin,cx+5,b+2-t,3,3)}
   g.drawImage(c,x,y);
  }
@@ -236,7 +263,22 @@ shoubou:'..llllllll../.r.........bb/.rrrrrrrwsw./.rwrwrrrwsww/.rrrrrrrrrrr/.wwww
 suzume:'.nnn../nKnnn./owwnnn/.wwwn./..r.r.',uguisu:'.ggg../gKggg./oyygdg/.yygd./..n.n.',
 fnA:'n.....n/nn...nn/.nnwnn./..nnn..',fnB:'..nwn../.nnnnn./nn...nn/n.....n',fgA:'g.....g/gg...gg/.ggygg./..ggg..',fgB:'..gyg../.ggggg./gg...gg/g.....g',fwA:'w.....w/ww...ww/.wwewww/..www..',fwB:'..wew../.wwwww./ww...ww/w.....w',
 tonboR:'s..s../.ss.../rrrrrr/.ss.../s..s..',tonboB:'l..l../.ll.../bbbbbb/.ll.../l..l..',tako:'..r../.rwr./rwKwr/.rwr./..r../..y../...y./..y..',inu:'t..t....../tttt...tt./tKtKt..tw./twKwttttt./.wwtttttt./..wwwwttt./..w.w.w.w.',tel:'.KKKKKKK./KKKKKKKKK/KwwwwwwwK/KwwwwwwwK/KwwwwwwwK/KwwwwwwwK/KwwwwwwwK/KwwwwwwwK/KwwwwwwwK/KKKKwKKKK/.KKKKKKK.',
-ball:'.rwwr./rrwwbb/wwwwbb/wwyyww/yyyyww/.yywr.',awa:'..sss.../.s...s../.sw..s.s/.s...ss./..sss.s./.....sss',
+mokuba:'................yy.n.n../...............yynnnnn../..............yynnnnnnn./..............yynnnKnnnn/..............yynnnnnnnn/..............yynnnn.nn./.............yynnnn...../n............yynnnn...../nn..rrrrrr..nnnnnn....../nn.rrrrrrrrnnnnnnn....../.nnnnnnnnnnnnnnnn......./.nnnnnnnnnnnnnnnn......./..nnnnnnnnnnnnnn......../..nnn.......nnnn......../..nn.........nnn......../..nn.........nnn......../b.tt.........ttt......b./bb...................bb./.bbbbbbbbbbbbbbbbbbbbb../...bbbbbbbbbbbbbbbbb....',
+kart:'..............ss.../rrr..........ss..../rrrr........rrrrr../rrrrrrrrrrrrrrrrrr./rrryyyyyyyyyrrrrryy/rrrrrrrrrrrrrrrrryy/rrrrrrrrrrrrrrrrrr./.KKK.........KKK.../.KeK.........KeK.../.KKK.........KKK...',
+cake:'....w...p...w..../....w...p...w..../..wwwwwwwwwwwww../.wwrwwwrwwwrwwww./.wpwwpwwwpwwpwww./.ttttttttttttttt./.wwwwwwwwwwwwwww./.ttttttttttttttt./sssssssssssssssss',
+densha:'.ggggggggg./gwswswswswg/gwswswswswg/ggggggggggg/yyyyyyyyyyy/ggggggggggg/.KK.....KK.',
+kuruma:'...rrrr..../..rsrssr.../.rrsrssrrr./rrrrrrrrrry/rrrrrrrrrrr/.KKK...KKK./..K.....K..',
+taiko:'..wwwww../.wwwwwww./rrwwwwwrr/ryrrrrryr/rrrrrrrrr/ryrrrrryr/.rrrrrrr./..rrrrr..',
+garagara:'.yyy./yrwry/ywwwy/yrrry/.yyy./..s../..b../.bbb.',
+ahiru:'..yyy..../.yyKyy.../ooyyyy.../..yyy..y./.yyyyyyyy/yyyyoyyyy/yyyooyyy./.yyyyyy..',
+fusen:'..rrr../.rwrrr./rwrrrrr/rrrrrrr/rrrrrrr/.rrrrr./..rrr../...r...',
+onigiri:'...ww.../..wwww../..wwww../.wwowww./.wwwwww./wwKKKKww/wwKKKKww/.wKKKKw.',
+ichigo:'..g.g../.ggggg./rrgggrr/ryrrryr/rrryrrr/.ryrrr./..ryr../...r...',
+senbei:'..ttttt../.ttwtwtt./tttttttt./twttttwtt/ttttttttt/.ttwtwtt./..ttttt..',
+shokupan:'.nnnnnnn./ntttttttn/ntwwwwwtn/.nwwwwwn./.nwwwwwn./.nwwwwwn./.nwwwwwn./.nnnnnnn.',
+yogurt:'.....ee/....ee./wwwwwww/wwpwpww/sssssss/swwwwws/.swrws./.sssss.',
+ringo:'...nd../...nd../.rrrrr./rwrrrrr/rwrrrrr/rrrrrrr/.rrrrr./..r.r..',
+oball:'.rry./rwywg/rygwg/bwgwo/.bbo.',ball:'.rwwr./rrwwbb/wwwwbb/wwyyww/yyyyww/.yywr.',awa:'..sss.../.s...s../.sw..s.s/.s...ss./..sss.s./.....sss',
 banana:'.....n./....yy./...yyy./..yyyy./yyyyy../yyyy...',tsumiki:'..rrr.../..rrr.../.bbbyyy./.bbbyyy./ggggooo./ggggooo.',
 ehon:'bbbbbbb./bwwwwwbw/bwyywwbw/bwyywwbw/bwwwwwbw/bbbbbbbw',kuma:'nn...nn/nnnnnnn/.nKnKn./.ntKtn./.nnnnn./nntttnn/.ntttn./.nn.nn.',
 rappa:'.......y/.yr.r.yy/.yyyyyyy/yyyyyyyy/.yyy..yy/.......y',milk:'..pp../..tt../.pppp./.wwww./.wwlw./.wwww./.wwlw./.wwww.',

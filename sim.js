@@ -55,17 +55,17 @@ function pickN(n,k,seed){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){con
 function wear(i,n,m){if(i==0){const b=Math.floor(n/10);return{...RENW[pickN(10,10,b)[((n%10)+10)%10]]}}
  const top=['#f0555a','#3f9be0','#ffc42e','#5cb84f','#8f6fd6','#f58a35','#fff','#ec5f95'][hash(n,i,1)*8|0],bot=['#2f5bb5','#5a4593','#b56f2f','#2a8573','#d4525a','#46527a'][hash(n,i,2)*6|0];const r=hash(n,i,3);return{top,bot,...(r<.25?{top2:'#fff'}:r<.45?{deco:'dot'}:r<.6?{deco:'star'}:r<.75?{deco:'overall'}:{})}}
 function makeDay(t){const n=dnum(t),d=D(t),m=d.getUTCMonth()+1,a=d.getUTCDate(),w=wxDay(t),R=(k,x,y)=>x+hash(n,k,77)*(y-x);
- const nap=750+Math.round(R(1,0,60)),napEnd=nap+Math.round(R(2,90,120));const walk=w.am=='sunny'?Math.round(R(3,592,630)):0;
+ const nap=750+Math.round(R(1,0,60)),napEnd=nap+Math.round(R(2,90,120));const ev=evOf(t),walk=w.am=='sunny'&&!ev?Math.round(R(3,592,630)):0;
  const sp=hash(n,5)<.35;const pl=PLAY[hash(n,6)*PLAY.length|0];const summer=m>=6&&m<=9,cold=m==12||m<=2;
- day={n,m,a,closed:closed(t),w,nap,napEnd,walk,walkEnd:walk+60,snack:Math.max(900,napEnd+10),menu:MENU[hash(n,7)*MENU.length|0],snackN:SNACK[hash(n,8)*SNACK.length|0],play:sp?MPLAY[m]:pl[0],playP:sp?(m==8?'cheer':'sit'):pl[1],xmas:m==12&&a>=18&&a<=25,oni:m==2&&a<=3};
+ day={n,m,a,ev,closed:closed(t),w,nap,napEnd,walk,walkEnd:walk+60,snack:Math.max(900,napEnd+10),menu:MENU[hash(n,7)*MENU.length|0],snackN:SNACK[hash(n,8)*SNACK.length|0],play:ev?ev.n:sp?MPLAY[m]:pl[0],playP:ev?ev.pose||'sit':sp?(m==8?'cheer':'sit'):pl[1],xmas:m==12&&a>=18&&a<=25,oni:m==2&&a<=3};
  kids=KIDS.map((k,i)=>{const c=wear(i,n,m);const nm=c.n;delete c.n;const papa=hash(n,i,21)<.5,q=hash(n,i,22);
-  return{id:i,kind:'kid',ren:!!k.ren,room:k.r,age:k.age,o:{...k.o,...c,sleeve:summer?0:1,...(day.xmas?{hat:'santa'}:day.oni?{hat:'oni'}:{})},wearN:nm,arr:i==0?540:480+Math.round(hash(n,i,23)*56),dep:i==0?1080:1050+Math.round(hash(n,i,24)*32),
+  return{id:i,kind:'kid',ren:!!k.ren,room:k.r,age:k.age,o:{...k.o,...c,sleeve:summer?0:1,...(day.xmas?{hat:'santa'}:day.oni?{hat:'oni'}:{}),...evHat(ev,i)},wearN:nm,arr:i==0?540:480+Math.round(hash(n,i,23)*56),dep:i==0?1080:1050+Math.round(hash(n,i,24)*32),
   par:{papa,car:i==0?'stroller':q<.2?'walk':q<.7?'bike':'stroller'},par2:{papa:hash(n,i,25)<.5,car:i==0?'stroller':q<.2?'walk':q<.7?'bike':'stroller'},
   napOff:hash(n,i,26)*9-2,wake:hash(n,i,27)*10-7,st:'away',x:17,y:9,dir:1,path:[],until:0,pose:'stand',f:0,z:0}});
  // ベビーカーの親は毎日5人以上。うち3人は園に置いていき、残りは持ち帰る
  {const o=pickN(kids.length,kids.length,n*31+5).map(i=>kids[i]);let c=kids.filter(k=>k.par.car=='stroller').length;for(const k of o)if(c<5&&k.par.car!='stroller'){k.par.car=k.par2.car='stroller';c++}
   o.filter(k=>k.par.car=='stroller').slice(0,3).forEach((k,j)=>{k.park=j})}
- sens=pickN(10,4,n*3+1).map((q,i)=>({id:i,kind:'sen',who:q,o:{...TEACH[q],sleeve:summer?0:1,...(day.xmas?{hat:'santa'}:{})},st:'away',x:17,y:9,dir:1,path:[],until:0,pose:'stand',f:0,z:0}));
+ sens=pickN(10,4,n*3+1).map((q,i)=>({id:i,kind:'sen',who:q,o:{...TEACH[q],sleeve:summer?0:1,...(day.xmas?{hat:'santa'}:{}),...evHat(ev,i)},st:'away',x:17,y:9,dir:1,path:[],until:0,pose:'stand',f:0,z:0}));
  visits=[];items=[];fx=[];makeRares()}
 // ---- phases ----
 function phase(m){if(day.closed||m<465||m>=1095)return'closed';if(m<570)return'free';if(m<590)return'meet';
@@ -78,17 +78,17 @@ const wallCut=(i,j,a,b)=>(i>=16||a>=16)&&(j<14)!=(b<14)&&!(i==29&&a==29);
 function near(x,y){let bi=0,bd=1e9;for(let j=0;j<28;j++)for(let i=0;i<36;i++)if(free(i,j)){const d=(i/2+.25-x)**2+(j/2+.25-y)**2;if(d<bd){bd=d;bi=j*36+i}}return bi}
 function route(x,y,tx,ty){const s=near(x,y),e=near(tx,ty);const prev=new Int16Array(1008).fill(-1);const q=[e];prev[e]=e;for(let h=0;h<q.length&&prev[s]<0;h++){const c=q[h],i=c%36,j=c/36|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const a=i+dx,b=j+dy;if(!free(a,b)||prev[b*36+a]>=0||wallCut(i,j,a,b))continue;if(dx&&dy&&(!free(a,j)||!free(i,b)))continue;prev[b*36+a]=c;q.push(b*36+a)}}
  const out=[];if(prev[s]>=0){let c=s,g=0;while(c!=e&&g++<400){c=prev[c];out.push([c%36/2+.25,(c/36|0)/2+.25])}}out.push([tx,ty]);return out}
-function go(a,x,y,then){if(a.pose=='house'){a.x=5.9;a.pk=false} // ドアから出る
+function go(a,x,y,then){if(a.pose=='tunnel')outTunnel(a);if(a.pose=='house'){a.x=5.9;a.pk=false} // ドアから出る
  yardOn=a.kind=='sen'||a.room=='C';
  // 行き先が手前の壁や家具の中にならないようにする
  if(x<17.9&&y>13.3&&y<16)y=13.3;if(a.kind=='sen'&&x>0&&x<17.9&&y<14&&!free(cell(x),cell(y))){const c=near(x,y);x=c%36/2+.25;y=(c/36|0)/2+.25}
- a.path=route(a.x,a.y,x,y);yardOn=false;a.then=then||null;a.cr=a.ren?!a.toddle:a.age===0||(a.age===1&&a.room=='A'&&Math.random()<.4);a.rest=0;a.restEvery=0;if(a.ren&&a.st=='in'){const n=Math.floor(pathLen(a)/ROOM_SPAN);if(n)a.restEvery=a.restIn=pathLen(a)/(n+1)}if(a.pose!='carry')a.pose='go'}
+ a.path=route(a.x,a.y,x,y);yardOn=false;a.then=then||null;a.cr=a.ren?!a.toddle:a.age===0||(a.age===1&&a.room=='A'&&Math.random()<.6);a.rest=0;a.restEvery=0;if(a.ren&&a.st=='in'){const n=Math.floor(pathLen(a)/ROOM_SPAN);if(n)a.restEvery=a.restIn=pathLen(a)/(n+1)}if(a.pose!='carry')a.pose='go'}
 // れんは部屋の端から端くらい動くごとに一回座って休む
 const ROOM_SPAN=6;
 function pathLen(a){let x=a.x,y=a.y,l=0;for(const p of a.path){l+=Math.hypot(p[0]-x,p[1]-y);[x,y]=p}return l}
 // ---- places ----
 const SP=[ // x,y,room,pose,text,cap
- [2.2,1.3,'A','stand','おもちゃ棚をごそごそ中'],[3.3,1.35,'A','sit','ぬいぐるみをぎゅっ'],[6.1,4.1,'A','pool','ボールプールにすっぽり'],[6.7,4.6,'A','pool','ボールをぽいぽい投げてる'],[1.3,4.4,'A','sit','つみきに夢中'],[4.5,5.6,'A','sit','マットの上でごろごろ'],[1.2,2.3,'A','look','窓の外をじーっ'],[2.6,5.6,'A','sit','ガラガラをふってる'],
+ [2.2,1.3,'A','stand','おもちゃ棚をごそごそ中'],[3.3,1.35,'A','sit','ぬいぐるみをぎゅっ'],[6.1,4.1,'A','pool','ボールプールにすっぽり'],[6.7,4.6,'A','pool','ボールをぽいぽい投げてる'],[1.3,4.4,'A','sit','つみきに夢中'],[4.5,5.6,'A','sit','マットの上でごろごろ'],[1.2,2.3,'A','look','窓の外をじーっ'],[2.6,5.6,'A','sit','ガラガラをふってる'],[4.6,.9,'A','tunnel','トンネルをくぐりぬけ中'],
  [1.4,9.1,'B','sit','絵本をぺらぺら'],[1.4,10.3,'B','sit','絵本をよんでる'],[5.9,9.9,'B','house','おうちで いないいない…ばあ！'],[3.55,10.95,'B','sit','「ばあ！」をわくわく待ってる'],[5.95,11.95,'B','sit','おうちの窓をじーっ'],[6.35,10.7,'B','stand','おうちをトントン'],[5.6,8.35,'B','stand','おままごと中'],[6.4,8.35,'B','cheer','「どうぞ」ごっこ'],[3.3,13.05,'B','stand','テーブルでおえかき'],
  [10.4,8.6,'C','cheer','ピアノをばんばん'],[11.6,10.3,'C','sit','ラグでブロック'],[13,11.2,'C','sit','ラグで人形あそび'],[12,8.4,'C','slide','すべり台をすいーっ'],[8.8,9.4,'C','stand','棚からおもちゃを発掘'],[16.8,11.4,'C','run','あっちこっち走ってる'],[13.9,13.2,'C','stand','シールをぺたぺた'],[15,10.9,'C','stand','くつ箱をのぞいてる'],
  [9.9,3,'Y','sit','砂場でおやま作り'],[10.8,3.2,'Y','sit','砂場でトンネルほり'],[12.2,3.6,'Y','run','お庭でかけっこ'],[14.2,3.4,'Y','look','木を見あげてる'],[15.1,2.2,'Y','slide','お庭のすべり台をすいーっ'],[13.2,4,'Y','cheer','お庭でダンス'],[9.2,4.6,'Y','stand','むしさがし中'],
@@ -100,23 +100,64 @@ const SEATA=[[2.3,3.2],[3.4,3.2],[1.8,3.9],[2.4,4.65],[3.6,4.65]],SEATB=[[2.8,11
 const BEDA=[[.6,1.9],[2,1.9],[3.4,1.9],[.8,4.6],[3.5,4.7]],BEDB=[[1.1,8.1],[2.5,8.1],[3.9,8.1],[5.3,8.2],[5.3,11.1]],BEDC=[[9.2,9.1],[10.6,9.1],[12,9.1],[13.4,9.2],[11.3,11.5]];
 const seat=(k,L)=>L[k.room][k.id-({A:0,B:5,C:10})[k.room]];const seats={A:SEATA,B:SEATB,C:SEATC},beds={A:BEDA,B:BEDB,C:BEDC};
 const rnd=(a,b)=>a+Math.random()*(b-a);let mt=0; // mt = motion seconds
+// ---- トンネル：片方から入り、中を進み、反対から出る。毎回向きが逆になる ----
+const TUNL=4.6,TUNR=7.4,TUNY=.9;
+function outTunnel(k){if(k.tin)k.x=k.x<5.6?TUNL:TUNR;k.y=TUNY;k.tin=k.pk=false;k.tcrawl=false}
+function tunnelTick(k,d){k.u=(k.u||0)+d;const q=k.u%8.4,fwd=Math.floor(k.u/8.4)%2==0;
+ let t;if(q<1)t=q*.25;else if(q<3.4)t=.25+(q-1)/2.4*.53;else if(q<5)t=.78;else if(q<6)t=.78+(q-5)*.22;else t=1;
+ k.x=fwd?TUNL+(TUNR-TUNL)*t:TUNR-(TUNR-TUNL)*t;k.y=TUNY;k.dir=fwd?1:-1;k.tcrawl=q<6;k.tin=k.x>5.25&&k.x<6.84;
+ const pk=fwd&&q>=3.4&&q<5;
+ if(pk&&!k.pk)for(const o of[...kids,...sens])if(o!==k&&o.st=='in'&&!o.path.length&&!o.busy&&!['sleep','tunnel'].includes(o.pose)&&Math.hypot(o.x-7.2,o.y-1.8)<2.8){o.laugh=mt+1.7;sayFx(o,Math.random()<.6?'heart':'note',1.7)}
+ k.pk=pk;if(q<6&&k.until<mt+.2)k.until=mt+.2}
+// ---- つたい歩き：つかまったまま、物の端から端へ横に歩く。端に着くか、人がいたら向きを変える ----
+const blocked=(k,v)=>{const A=k.cAx||'x',B=A=='x'?'y':'x';return[...kids,...sens].some(o=>o!==k&&o.st=='in'&&Math.abs(o[B]-k[B])<.55&&Math.abs(o[A]-v)<.65&&Math.abs(o[A]-v)<Math.abs(o[A]-k[A]))};
+function cruise(k,d){k.side=0;if(k.u<1.6||!k.span)return;
+ if(k.cPause>0){k.cPause-=d;return}
+ const A=k.cAx||'x',nx=k[A]+k.cDir*.2*d;
+ if(nx<k.span[0]||nx>k.span[1]||blocked(k,nx)){k.cDir*=-1;k.cPause=rnd(.8,1.8);return}
+ k[A]=nx;k.cT+=d;k.side=1+(Math.floor(k.cT/.3)%4);
+ if((k.cLeft-=d)<=0){k.cLeft=rnd(2.4,4.8);k.cPause=rnd(.6,1.6)}}
+// ---- 特別な差し入れ：足けりの車は同じ部屋の中を走りまわり、ケーキは火を吹き消すたびに近くの人が拍手 ----
+function giftTick(i,d){const k=i.kids[0],on=k&&k.item===i&&!k.path.length;if(!on)return;
+ if(i.art=='kart'&&k.pose=='ride'){
+  if(!i.path?.length){const r=roomOf(cell(i.x),cell(i.y));for(let n=0;n<40;n++){const a=Math.random()*36|0,b=Math.random()*27|0;if(free(a,b)&&roomOf(a,b)==r&&Math.hypot(a/2-i.x,b/2-i.y)>1.5){i.path=route(i.x,i.y,a/2+.25,b/2+.25);if(i.path.every(p=>roomOf(cell(p[0]),cell(p[1]))==r))break;i.path=[]}}}
+  let m=1.5*d;while(m>0&&i.path?.length){const[x,y]=i.path[0],l=Math.hypot(x-i.x,y-i.y),sx=(x-i.x)-(y-i.y);if(Math.abs(sx)>.05)i.dir=sx>0?1:-1;if(l<=m){i.x=x;i.y=y;i.path.shift();m-=l}else{i.x+=(x-i.x)/l*m;i.y+=(y-i.y)/l*m;m=0}}
+  k.x=i.x;k.y=i.y}
+ if(i.art=='cake'){if(!i.u)kids.filter(o=>o!==k&&o.st=='in'&&(o.ph=='free'||o.ph=='play')&&!o.cry&&!o.spd&&!['sleep','tunnel','house','slide'].includes(o.pose)).sort((a,b)=>Math.hypot(a.x-i.x,a.y-i.y)-Math.hypot(b.x-i.x,b.y-i.y)).slice(0,3).forEach((o,n)=>{const c=near(i.x+[1.1,.2,-1][n],i.y+[-.3,-1.1,-.9][n]);o.sp=null;o.txt='ケーキを見にきたよ';o.until=mt+30;go(o,c%36/2+.25,(c/36|0)/2+.25,()=>{o.pose='sit'})});
+  i.u=(i.u||0)+d;const out=i.u%11>7;if(out&&!i.out){sayFx(k,'heart');for(const o of[...kids,...sens])if(o!==k&&o.st=='in'&&!o.path.length&&!o.busy&&!['sleep','tunnel','house'].includes(o.pose)&&Math.hypot(o.x-i.x,o.y-i.y)<3.4){o.laugh=mt+3;sayFx(o,Math.random()<.5?'note':'heart',2)}}i.out=out;k.txt=out?'ケーキの火を ふーっ！':i.txt}}
 function sayFx(a,art,t=2.4){fx.push({a,art,t:mt+t})}
+// つかまり立ちの場所：[x, y, 名前, 低い物か, 動ける範囲の始まり, 終わり, 動く向き, 物のうしろに立つか, 顔の向き]
+// ひよこ組の4つは手前に立って背中を向ける（兄弟：顔は見えないでいい）。あとの2つは棚のうしろに立ち、顔が見える
 const supportPlaces=[
- [2.2,1.2,'おもちゃ棚',false],
- [6.25,1.8,'ベビーベッドの柵',false],
- [3.05,4.8,'低い机',true],
- [6.25,5.8,'ボールプールのふち',true]
+ [2.2,1.2,'おもちゃ棚',false,1.75,3.7,'x',false,1],
+ [3.05,4.8,'低い机',true,2.6,4.05,'x',false,1],
+ [7.34,8.6,'まんなかの棚',false,7.7,10.3,'y',true,1],
+ [15.12,8.6,'くつ箱',false,7.65,8.45,'y',true,1],
+ [6.25,5.8,'ボールプールのふち',true,5.75,7.15,'x',false,1],
+ [6.1,1.8,'トンネル',false,5.65,6.85,'x',false,1]
 ];
+// うさぎ組のピンクの机（x13.1〜 y11.7〜）に重ならない位置にする
+const offTable=(x,y)=>x>12.7&&y>11.1?11.1:y;
+// みんなの活動は、クラスごとに自分の部屋でやる。制作は給食と同じ机の席、それ以外は床。かけっこだけは広いうさぎ組
+const CRAFT=/作り|アート|おえかき|ねんど|びりびり|ぺたぺた/;
+const FLOOR={A:[[1.3,2.2],[2.7,2.3],[4.1,2.4],[1.5,5.5],[4.3,5.4]],B:[[1.5,9.2],[2.7,10.2],[1.5,10.6],[5.6,11.9],[6.9,11.9]],C:[[10,9.4],[11.5,9.2],[10.4,11.7],[11.6,10.9],[13,10.4]]};
+const LEAD=[[[4.7,3.6],[1.2,3.1],[4.7,4.7]],[[4.9,12.6],[3.4,10.9],[4.8,11.1]],[[12.6,12.4],[10.7,10.1],[12.7,11.2]],[[16.2,12.8],[14.6,10.4],[16.2,11.4]]];
+// 制作の席：机の奥と左に並び、手前はあける（机の上で作っている物が見えるように）
+const DESK={A:[2,3.4],B:[2.4,11.6],C:[13.1,11.7]},AROUND=[[.2,-.35],[1.1,-.35],[2,-.35],[-.4,.55],[0,1.35]];
+const CSEAT=Object.fromEntries(Object.entries(DESK).map(([r,[x,y]])=>[r,AROUND.map(([a,b])=>[x+a,y+b])]));
+const CLEAD=[[[4.7,3.8],[1.2,3.1],[4.8,4.7]],[[5.1,12],[1.6,11.1],[5.1,12.9]],[[12.1,11.2],[12,10.4],[11.9,12.2]],[[15.8,12.2],[15.9,12.9],[16.2,11.4]]];
 function placeKid(k,ph,snap){ // choose what to do now
- const set=(x,y,pose,txt,dur,face)=>{k.txt=txt;k.goal=pose;if(snap){k.x=x;k.y=y;k.path=[];k.pose=pose;k.z=0}else go(k,x,y,()=>{k.pose=pose;k.u=0;if(ph=='free')k.until=mt+dur;if(pose=='support'){k.dir=1;k.until=mt+.9+rnd(10,30)}});k.until=!snap&&ph=='free'&&k.path.length?Infinity:mt+dur;k.face=face;k.ph=ph};
- if(ph=='meet'){const inn=k.id<5,a=-.35+(inn?k.id/4:(k.id-5)/9)*3.7,r=inn?1.05:2.15;return set(12.2+Math.cos(a)*r,10.5+Math.sin(a)*r*.92,'sit','あさの会。みんなでおうた',999)}
- if(ph=='play'){if(k.ren)return set(9.7,9.5,'sit','座ってみんなとあそんでる',60);const r=k.id;return set(9.7+(r%5)*1.25+rnd(-.2,.2),9.5+(r/5|0)*1.1+rnd(-.2,.2),day.playP=='run'?'run':k.age==0?'sit':day.playP,day.play+'であそんでる',day.playP=='run'?14:60)}
+ const set=(x,y,pose,txt,dur,face)=>{k.txt=txt;k.goal=pose;if(snap){k.x=x;k.y=y;k.path=[];k.pose=pose;k.z=0}else go(k,x,y,()=>{k.pose=pose;k.u=0;if(ph=='free')k.until=mt+dur;if(pose=='support'){k.dir=k.sDir||1;k.until=mt+.9+rnd(10,30)}});k.until=!snap&&ph=='free'&&k.path.length?Infinity:mt+dur;k.face=face;k.ph=ph};
+ if(ph=='meet'){const p=seat(k,FLOOR);return set(p[0],p[1],'sit','あさの会。みんなでおうた',999)}
+ if(ph=='play'&&day.playP!='run'){const s=day.ev||CRAFT.test(day.play)?seat(k,CSEAT):seat(k,FLOOR);return set(s[0],s[1],k.ren||k.age==0?'sit':day.playP,day.ev?(k.ren?day.ev.ren:day.ev.kid):k.ren?(CRAFT.test(day.play)?day.play+'を となりで見てる':'座ってみんなとあそんでる'):day.play+(CRAFT.test(day.play)?'のまっさいちゅう':'であそんでる'),999)}
+ if(ph=='play'){if(k.ren)return set(9.7,9.5,'sit','座ってみんなとあそんでる',60);const r=k.id,x=9.7+(r%5)*1.25+rnd(-.2,.2);return set(x,offTable(x,9.5+(r/5|0)*.85+rnd(-.2,.2)),day.playP=='run'?'run':k.age==0?'sit':day.playP,day.play+'であそんでる',day.playP=='run'?14:60)}
  if(ph=='lunch'||ph=='snack'){const s=seat(k,seats);return set(s[0],s[1],'eat',ph=='lunch'?'給食をもぐもぐ':'おやつの'+day.snackN+'をもぐもぐ',999)}
  if(ph=='nap'){const s=seat(k,beds);return set(s[0]+.55,s[1]+1,'sleep','すやすやおひるね中',999)}
  if(k.ren){
   if(!snap && (k.renSpot===0 || (k.rooms?.length===0 && mt>=(k.shelfAt||0)))){
    const idx=k.nextSupport??0;
-   const [x,y,name,low]=supportPlaces[idx];
+   const [px,py,name,low,x0,x1,ax,behind,sd]=supportPlaces[idx],left=Math.random()<.5,at=left?x0+.05:x1-.05,x=ax=='x'?at:px,y=ax=='x'?py:at;k.cAx=ax;k.behind=behind;k.sDir=sd;
+   k.span=[x0,x1];k.cDir=left?1:-1;k.cT=0;k.cPause=0;k.cLeft=rnd(2.4,4.8);k.side=0;
    k.nextSupport=(idx+1)%supportPlaces.length;
    k.renSpot=-1;k.sp=idx===0?SP[0]:null;k.supportName=name;k.lowGrip=low;
    k.shelfAt=mt+34;k.rooms=null;
@@ -150,21 +191,35 @@ function placeKid(k,ph,snap){ // choose what to do now
 }
 function kidTick(k,ph,m){if(k.st!='in')return;
  let p=ph;if(ph=='nap'){if(m<day.nap+k.napOff||m>day.napEnd+k.wake)p='free'}
- const it=k.ren&&items.find(i=>!i.kids.length);
+ if(k.lastRoom=='Y'&&p=='free'&&wxNow()=='rain')k.until=0; // 雨が降ってきたら中に入る
+ const it=k.ren&&items.find(i=>!i.kids.length&&!(i.wait>mt));
  // つかまり立ちのあとも必ず床に座る
- if(k.ren){if(k.sitT>mt)return;if(k.pose=='support'&&!k.path.length&&(k.ph!=p||mt>k.until||it)){k.pose='sit';k.txt='ちょこんと座ってひと休み';k.sitT=mt+rnd(4,8);return}}
- if(it&&p=='free'&&!k.item&&!(k.rest>0)){it.kids.push(k);k.item=it;k.sp=null;const a=it.kids.length*1.6;k.txt=it.txt;go(k,it.x+Math.cos(a)*.7,it.y+Math.sin(a)*.6,()=>{k.pose=it.art=='awa'?'cheer':'sit';sayFx(k,'heart')});k.until=it.t;return}
+ if(k.ren){if(k.sitT>mt)return;if(k.pose=='support'&&!k.path.length&&(k.ph!=p||mt>k.until||it)){k.pose='sit';k.txt='ちょこんと座ってひと休み';k.sitT=mt+(it?.art=='oball'?1.2:rnd(4,8));return}}
+ if(it&&(p=='free'||p=='play')&&!k.item&&!(k.rest>0)){it.kids.push(k);k.item=it;k.sp=null;const a=it.kids.length*1.6;k.txt=it.txt;if(['mokuba','kart'].includes(it.art))go(k,it.x,it.y,()=>{k.pose='ride';sayFx(k,'heart')});else go(k,it.x+Math.cos(a)*.7,it.y+Math.sin(a)*.6,()=>{k.pose=['awa','fusen'].includes(it.art)?'cheer':'sit';sayFx(k,'heart')});k.until=it.t;return}
  if(k.ph!=p||mt>k.until){k.item=null;if(k.ph!=p||p!='nap')placeKid(k,p)}
- if(!k.path.length&&p=='free'&&Math.random()<.0006*mm()){const r=Math.random();if(r<.18&&!k.cry){k.cry=mt+7;const s=sens.find(s=>s.st=='in'&&!s.busy);if(s){s.until=mt+8;s.txt='よしよし、だいじょうぶ';go(s,k.x+.5,k.y+.4,()=>{s.pose='hold';s.pose2=mt+3;sayFx(s,'heart');k.cry=0})}}else sayFx(k,['note','heart','bang'][Math.random()*3|0])}
+ if(!k.path.length&&p=='free'&&Math.random()<.0006*mm()){const r=Math.random();if(r<.18&&!k.cry){k.cry=mt+7;const s=sens.find(s=>s.st=='in'&&!s.busy);if(s){s.until=mt+8;s.txt='よしよし、だいじょうぶ';go(s,k.x+(k.ren?-.8:.5),k.y+(k.ren?.2:.4),()=>{s.pose='hold';s.pose2=mt+3;sayFx(s,'heart');k.cry=0})}}else sayFx(k,['note','heart','bang'][Math.random()*3|0])}
  if(k.cry&&mt>k.cry)k.cry=0}
 const NAPC=[[2.7,5.3],[3.2,11],[10.4,11.75],[15.7,11.65]],NAPD=[16.9,11.9]; // おひるね中の先生のいす（各部屋と事務机）
 const BREAKS=[['pat','いすで寝顔を見守り中'],['phone','スマホで連絡帳の報告書づくり'],['rice','やっとお昼ごはん'],['tea','ちょっと休憩']];
+// ---- れんを隠さない：(ax,ay)に立つ人が、画面の上で(x,y)の子の手前にかぶるか ----
+const hides=(ax,ay,x,y,tall)=>{const dy=(ax+ay-x-y)*8,dx=Math.abs(ax-ay-x+y)*16;return dy>=0&&dy<(tall?36:20)&&dx<(tall?17:15)};
+const goal=a=>a.path.length?a.path[a.path.length-1]:[a.x,a.y];
+// (x,y)に近くて、同じ部屋で、ok を満たすあいている場所
+function spotNear(x,y,room,ok){let best=null,bd=1e9;for(let j=0;j<28;j++)for(let i=0;i<36;i++){if(!free(i,j)||roomOf(i,j)!=room)continue;const a=i/2+.25,b=j/2+.25,c=Math.hypot(a-x,b-y)+ok(a,b);if(c<bd){bd=c;best=[a,b]}}return best}
+const crowd=(a,b,me)=>[...kids,...sens].reduce((n,o)=>{if(me.includes(o)||o.st!='in')return n;const[x,y]=goal(o),l=Math.hypot(x-a,y-b);return n+(l<.85?3:0)},0);
+// 先生の立つ場所：れんにかぶるなら、すぐ横へずらす
+function clearOfRen(s,x,y){const k=kids[0];if(k.st!='in')return[x,y];const[a,b]=goal(k);if(!hides(x,y,a,b,1))return[x,y];return spotNear(x,y,roomOf(cell(x),cell(y)),(p,q)=>(hides(p,q,a,b,1)?20:0)+crowd(p,q,[s]))||[x,y]}
+// 差し入れを置く場所：れんも品物も、だれにも隠れない所
+function giftSpot(k){const room=roomOf(cell(k.x),cell(k.y)),others=[...kids,...sens].filter(o=>o!==k&&o.st=='in').map(o=>[...goal(o),o.kind=='sen']);if(evv)others.push([...EVSTOP[evv.room],true]);
+ return spotNear(k.x+.4,k.y+.3,room,(a,b)=>{let c=0;for(const[x,y,t]of others){if(hides(x,y,a,b+.6,t))c+=6;if(hides(x,y,a,b,t))c+=4;const l=Math.hypot(x-a,y-b-.3);if(l<1)c+=5}if(room=='A'&&b>4.8||room!='A'&&b>12.4)c+=3;if(!free(cell(a),cell(b+.6)))c+=4;if(room=='A'&&a>4.9&&b>2.4)c+=30;return c})||[k.x+.8,k.y+.6]}
 function senTick(s,ph,m){if(s.st!='in'||s.busy)return;if(s.pose2&&mt>s.pose2){s.pose='stand';s.pose2=0}
- const set=(x,y,pose,txt,dur)=>{s.txt=txt;s.until=mt+dur;s.ph=key;go(s,x,y,()=>{s.pose=pose;if(ph=='nap')s.dir=-1})};
+ if((ph=='free'||ph=='play')&&!s.path.length&&!s.pose2&&mt>(s.asideAt||0)){const k=kids[0];if(k.st=='in'&&!k.path.length&&k.pose!='sleep'&&hides(s.x,s.y,k.x,k.y,1)){s.asideAt=mt+3;const p=clearOfRen(s,s.x,s.y),z=s.pose;if(Math.hypot(p[0]-s.x,p[1]-s.y)>.2){go(s,p[0],p[1],()=>{s.pose=z});return}}}
+ const set=(x,y,pose,txt,dur)=>{if(ph=='free'||ph=='play')[x,y]=clearOfRen(s,x,y);s.txt=txt;s.until=mt+dur;s.ph=key;go(s,x,y,()=>{s.pose=pose;if(ph=='nap')s.dir=-1})};
  let key=ph;if(ph=='nap')key='nap'+((s.id+Math.floor((m-day.nap+3)/((day.napEnd-day.nap)/4)))%4);
  if(s.ph==key&&mt<s.until)return;
- if(ph=='meet'){if(s.id==2)return set(10.6,8.35,'piano','ピアノで朝のうた',999);return set([14.4,9.6,0,14.6][s.id],[10,11.2,0,11.4][s.id],'sit','いっしょにおうた',999)}
- if(ph=='play')return set(rnd(9.4,14.6),rnd(9.3,11.6),Math.random()<.5?'cheer':'stand',day.play+'をリード中',rnd(8,20));
+ if(ph=='meet'){if(s.id==2)return set(10.6,8.35,'piano','ピアノで朝のうた',999);const p=[[4.7,3.6],[3.4,10.9],0,[14.6,10.4]][s.id];return set(p[0],p[1],'sit','いっしょにおうた',999)}
+ if(ph=='play'&&day.playP!='run'){const p=(day.ev||CRAFT.test(day.play)?CLEAD:LEAD)[s.id][Math.random()*3|0];return set(p[0],p[1],Math.random()<.5?'cheer':'stand',day.play+'をリード中',rnd(12,25))}
+ if(ph=='play')return set(rnd(9.4,14.6),rnd(9.3,11.1),Math.random()<.5?'cheer':'stand',day.play+'をリード中',rnd(8,20));
  if(ph=='walk')return set([8.8,12,14,4][hash(s.id,Math.floor(mt/20))*4|0]+rnd(0,.5),[11.9,10.5,11,11][s.id%4],Math.random()<.5?'phone':'wipe','おるすばん。おかたづけ中',rnd(10,20));
  if(ph=='lunch'||ph=='snack'){const p=[[4.6,3.9],[4.9,12.2],[12.7,12.8],[15.6,12.9]][s.id];return set(p[0],p[1],'stand',ph=='lunch'?'あーん、のお手伝い':'おやつをくばってる',rnd(20,40))}
  if(ph=='nap'){const q=+key[3],b=BREAKS[q];const p=q==1?NAPD:NAPC[s.id];return set(p[0],p[1],b[0],b[1],999)}
@@ -201,12 +256,12 @@ function step(a,dt){ // follow path
  if(!a.path.length){const b=a.back,f=a.then;a.then=null;if(a.pose=='go')a.pose='stand';f&&f();if(a.path.length){a.back=b;face(a)}else{a.back=a.pose=='run'&&b;a.going=false}}}
 // ---- parents at the door ----
 function parentO(p,rain){const n=day.n;const h=hash(n,p.seed,31);return{w:13,h:12,bw:p.papa?11:10,bh:12,lh:10,hs:p.papa?(h<.5?'short':'spiky'):['long','bob','tail','bun'][h*4|0],hc:['#33251f','#4a3026','#7a4a2c','#2c2733'][hash(n,p.seed,32)*4|0],top:(day.m>=11||day.m<=3?['#3a56a0','#c0592e','#4f8a3f','#7d4fa8','#d19a3a']:['#fff','#3f9be0','#f58a35','#5cb84f','#8f6fd6'])[hash(n,p.seed,33)*5|0],bot:['#3f4a63','#5a5470','#6b5b4a'][hash(n,p.seed,34)*3|0],shoe:'#e8e2d6',sleeve:day.m>=6&&day.m<=9?0:1,...(rain?{hat:'#ffd23f'}:{})}}
-const PARKX=19.45,parkY=k=>11.3+k.park*1.05; // たたんだベビーカーの置き場
+const PARKX=19.75,parkY=k=>11.32+k.park*1.15; // たたんだベビーカーの置き場
 function startVisit(k,type){const free=sens.filter(s=>s.st=='in'&&!s.busy).sort((a,b)=>b.id-a.id);if(!free.length||visits.length>=2)return;
  const s=free[0];s.busy=1;s.path=[];const slot=visits.some(v=>v.slot==0)?1:0,src=type=='in'?k.par:k.par2;const end=Math.random()<.5?-7:25;
- const v={k,s,type,slot,car:src.car,ph:0,t:0,end,p:{kind:'par',o:parentO({...src,seed:k.id+(type=='in'?0:20)},wxNow()=='rain'),x:20.6,y:end,path:[],f:0,dir:1,pose:'stand',spd:2.1},vx:20.6,vy:end,park:k.park!=null&&(type=='in'||k.parked),ride:src.car!='walk'&&!(k.parked&&type=='out'),has:type=='in'?(src.car=='walk'?'p':'v'):'k'};
- if(k.pose=='house'){k.x=5.9;k.pk=false}
- k.st='visit';k.item=null;k.sp=null;k.path=[];visits.push(v);const py=[10.6,11.9][slot];v.py=py;v.p.path=[[20.6,py]];
+ const v={k,s,type,slot,car:src.car,ph:0,t:0,end,p:{kind:'par',o:parentO({...src,seed:k.id+(type=='in'?0:20)},wxNow()=='rain'),x:21.6,y:end,path:[],f:0,dir:1,pose:'stand',spd:2.1},vx:21.6,vy:end,park:k.park!=null&&(type=='in'||k.parked),ride:src.car!='walk'&&!(k.parked&&type=='out'),has:type=='in'?(src.car=='walk'?'p':'v'):'k'};
+ if(k.pose=='house'){k.x=5.9;k.pk=false}if(k.pose=='tunnel')outTunnel(k);
+ k.st='visit';k.item=null;k.sp=null;k.path=[];visits.push(v);const py=[10.6,11.9][slot];v.py=py;v.p.path=[[21.6,py]];
  s.pose='go';if(type=='in'){s.txt='おむかえ準備';go(s,17.4,8.9+slot*.4,()=>{s.at=1})}else{s.txt=(k.ren?'れんくん':'')+'おむかえですよー';k.pose='stand';go(s,k.x+.3,k.y+.3,()=>{v.has='s';s.pose='carry';s.txt='だっこで玄関へ';go(s,16.6,10.45,()=>{s.pose='punch';v.pt=mt+1.3;sayFx(s,'bang',1.2)})})}}
 function visitTick(v,dt){const{p,s,k}=v;step(p,dt);if(v.ride&&v.ph==0){v.vx=p.x;v.vy=p.y}if(v.ride&&v.ph==9){v.vx=p.x;v.vy=p.y}
  const Yd=8.9+v.slot*.4;const N=(n,t=0)=>{v.ph=n;v.t=mt+t};if(mt<v.t)return;
@@ -215,23 +270,23 @@ function visitTick(v,dt){const{p,s,k}=v;step(p,dt);if(v.ride&&v.ph==0){v.vx=p.x;
  else if(v.ph==1&&!p.path.length&&s.at){p.dir=-1;s.dir=1;p.back=true;p.pose=v.has=='p'?'hold':'stand';if(v.type=='out')s.pose='hold';N(2,1.4)}
  else if(v.ph==2){if(v.type=='in'){v.has='s';s.pose='carry';p.pose='cheer';sayFx(p,'heart');N(3,1.5)}else{v.has='p';p.pose='carry';s.pose='cheer';sayFx(k,'heart');N(3,1.5)}}
  else if(v.ph==3){p.back=false;if(v.type=='in'){s.at=0;s.txt='タイムカードをピッ';go(s,16.6,10.45,()=>{s.pose='punch';v.pt=mt+1.3;sayFx(s,'bang',1.2)});p.pose='stand'}else{s.busy=0;s.at=0;s.until=0;s.pose='stand'}
-  p.path=v.car=='walk'?[[19.4,10],[20.6,10.4],[20.6,v.end]]:v.park&&v.type=='out'?[[19.4,10.2],[20,parkY(k)]]:[[19.4,10.2],[20.6,v.py]];N(v.car=='walk'?9:4)}
+  p.path=v.car=='walk'?[[19.4,10],[21.6,10.4],[21.6,v.end]]:v.park&&v.type=='out'?[[19.6,10.2],[20.7,10.5],[20.6,parkY(k)]]:[[19.4,10.2],[21.6,v.py]];N(v.car=='walk'?9:4)}
  else if(v.park&&v.ph>=4&&v.ph<9){if(p.path.length)return;const y=parkY(k);
   if(v.type=='in'){ // たたんで、置いて、歩いて帰る
    if(v.ph==4){v.push=1;p.pose='hold';N(5,1.3)}
-   else if(v.ph==5){v.parked=false;v.fold=1;p.path=[[20,y]];N(6)}
-   else{v.fold=0;v.foot=1;k.parked=true;p.pose='stand';p.path=[[20.6,y],[20.6,v.end]];N(9)}}
-  else if(v.ph==4){k.parked=false;v.fold=1;p.path=[[20.6,y]];N(5)} // 取って、広げて、乗せて帰る
-  else if(v.ph==5){v.fold=0;v.push=1;v.parked=true;v.vx=20.6;v.vy=y;p.pose='hold';N(6,1.3)}
+   else if(v.ph==5){v.parked=false;v.fold=1;p.path=[[20.6,y]];N(6)}
+   else{v.fold=0;v.foot=1;k.parked=true;p.pose='stand';p.path=[[21.6,y],[21.6,v.end]];N(9)}}
+  else if(v.ph==4){k.parked=false;v.fold=1;p.path=[[21.6,y]];N(5)} // 取って、広げて、乗せて帰る
+  else if(v.ph==5){v.fold=0;v.push=1;v.parked=true;v.vx=21.6;v.vy=y;p.pose='hold';N(6,1.3)}
   else if(v.ph==6){v.has='v';p.pose='stand';sayFx(k,'heart');N(7,1)}
-  else{v.parked=false;v.ride=true;p.path=[[20.6,v.end]];N(9)}}
- else if(v.ph==4&&!p.path.length){if(v.type=='out')v.has='v';v.parked=false;v.ride=true;p.pose='stand';p.path=[[20.6,v.end]];N(9)}
+  else{v.parked=false;v.ride=true;p.path=[[21.6,v.end]];N(9)}}
+ else if(v.ph==4&&!p.path.length){if(v.type=='out')v.has='v';v.parked=false;v.ride=true;p.pose='stand';p.path=[[21.6,v.end]];N(9)}
  else if(v.ph==9&&!p.path.length){v.gone=1;if(v.type=='out'){k.st='away';v.done1=1}}
  if(v.gone&&v.done1)visits=visits.filter(q=>q!=v)}
 // ---- snapping to any moment ----
 function snap(){const m=tod(T);if(!day||day.n!=dnum(T)){makeDay(T);dayChanged()}const ph=phase(m);visits=[];items=[];fx=[];if(!pass.length){addPass();pass[0].y=rnd(-4,22)}
  for(const k of kids){k.path=[];k.then=null;k.cry=0;k.item=null;k.ph=null;k.sp=null;k.z=0;const on=ph!='closed'&&m>=k.arr+.05&&m<k.dep;k.rest=0;k.sitT=0;k.st=!on?'away':ph=='walk'?'walk':'in';k.parked=on&&k.park!=null;if(k.st=='in'){let p=ph;if(ph=='nap'&&(m<day.nap+k.napOff||m>day.napEnd+k.wake))p='free';placeKid(k,p,true);if(p=='free')k.until=mt+(k.ren?1.8:rnd(5,30))}}
- sens.forEach((s,i)=>{s.path=[];s.then=null;s.busy=0;s.at=0;s.ph=null;s.until=0;s.pose='stand';s.st=ph=='closed'?'away':ph=='walk'&&i<3?'walk':'in';s.x=[3,4,10,14][i];s.y=[5.6,12.9,9.4,11.5][i];if(s.st=='in'){senTick(s,ph,m);if(s.path.length){const e=s.path[s.path.length-1];s.x=e[0];s.y=e[1];s.path=[];const f=s.then;s.then=null;f&&f()}}});lastPh=ph}
+ sens.forEach((s,i)=>{s.path=[];s.then=null;s.busy=0;s.at=0;s.ph=null;s.until=0;s.pose='stand';s.st=ph=='closed'?'away':ph=='walk'&&i<3?'walk':'in';s.x=[3,4,10,14][i];s.y=[5.6,12.9,9.4,11.5][i];if(s.st=='in'){senTick(s,ph,m);if(s.path.length){const e=s.path[s.path.length-1];s.x=e[0];s.y=e[1];s.path=[];const f=s.then;s.then=null;f&&f()}}});lastPh=ph;evSnap(ph)}
 let lastPh='';
 function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dnum(T))return snap();const ph=phase(m);
  passTick(d,m);
@@ -242,7 +297,8 @@ function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dn
   lastPh=ph}
  if(ph!='closed'){for(const k of kids){if(k.st=='away'&&m>=k.arr&&m<k.dep-20&&ph!='walk'&&ph!='nap')startVisit(k,'in');else if(k.st=='in'&&m>=k.dep)startVisit(k,'out');
    if(k.st=='out')step(k,d);else{kidTick(k,ph,m);if(k.st=='in')step(k,d)}
-   if(!k.path.length&&k.st=='in'){k.f+=d*3;if(k.pose=='support'){k.u=(k.u||0)+d;k.txt=k.supportName+(k.u<1?'につかまって、よいしょ！':'でつかまり立ち')}if(k.pose=='run'){k.spd=0;const Y=k.sp?.[2]=='Y';go(k,Y?rnd(11.8,16.8):rnd(9.2,16.8),Y?rnd(2.9,4.2):rnd(9.4,12),()=>k.pose='run')}
+   if(!k.path.length&&k.st=='in'){k.f+=d*3;if(k.pose=='support'){k.u=(k.u||0)+d;cruise(k,d);k.txt=k.supportName+(k.u<1?'につかまって、よいしょ！':k.u<1.6?'でつかまり立ち':'をつたって よこ歩き')}if(k.pose=='run'){k.spd=0;const Y=k.sp?.[2]=='Y';go(k,Y?rnd(11.8,16.8):rnd(9.2,16.8),Y?rnd(2.9,4.2):rnd(9.4,12),()=>k.pose='run')}
+    if(k.pose=='tunnel')tunnelTick(k,d);
     if(k.pose=='house'){ // 入る→かくれる→窓から「ばあ！」
      k.u=(k.u||0)+d;k.x=5.9-Math.min(1,k.u/.7)*1.1;k.y=9.9;const pk=k.u>.7&&(k.u-.7)%5>3.3;
      if(pk&&!k.pk)for(const o of[...kids,...sens])if(o!==k&&o.st=='in'&&!o.path.length&&!o.busy&&o.pose!='sleep'&&Math.hypot(o.x-4.7,o.y-10.4)<2.6){o.laugh=mt+1.7;sayFx(o,Math.random()<.6?'heart':'note',1.7)}
@@ -250,14 +306,17 @@ function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dn
     if(k.pose=='slide'){k.u=(k.u||0)+d*.38;const u=k.u%1;if(u<.35){k.x=12.2+u*1.6;k.y=8.95;k.z=u/.35*16}else if(u<.5){k.x=13;k.y=8.5;k.z=16}else if(u<.7){const q=(u-.5)/.2;k.x=13.1+q*1.7;k.y=8.5;k.z=16*(1-q)}else{const q=(u-.7)/.3;k.x=14.8-q*2.6;k.y=9.2;k.z=0;k.dir=-1}const O=k.slideO||[0,0];k.x+=O[0];k.y+=O[1]}else k.z=0}else k.z=0}
   for(const s of sens){senTick(s,ph,m);if(s.st=='in')step(s,d);s.f+=d*2}}
  for(const v of visits)visitTick(v,d);
+ for(const i of items)giftTick(i,d);
+ oballTick(d);evTick(d,ph,m);moriTick(d);leafTick(d);
  fx=fx.filter(f=>f.t>mt);items.forEach(i=>{if(mt>i.t)i.kids.forEach(k=>{k.item=null;k.until=0})});items=items.filter(i=>mt<=i.t)}
 // ---- people walking past ----
 let pass=[],passAt=6,passN=0;
 function addPass(){const m=tod(T),r=Math.random(),school=(m>420&&m<495)||(m>880&&m<1020),cold=day.m>=11||day.m<=3,pick=a=>a[Math.random()*a.length|0];
- const kind=school&&r<.3?'pupil':r<.42?'walk':r<.56?'granny':r<.7?'dog':r<.82?'jog':'bike';const man=Math.random()<.5;
+ const kind=school&&r<.3?'pupil':r<.42?'walk':r<.56?'granny':r<.7?'dog':r<.82?(wxNow()=='rain'?'walk':'jog'):'bike'; // 雨の日はジョギングしない
+ const man=Math.random()<.5;
  const o={w:13,h:12,bw:man?11:10,bh:12,lh:10,hs:pick(man?['short','spiky']:['long','bob','tail']),hc:pick(['#33251f','#4a3026','#7a4a2c','#2c2733']),top:pick(cold?['#5b6a8f','#b5795a','#7a8a6a','#8f4f5a','#3f4a63']:['#fff','#3f9be0','#f27a9f','#5cb84f','#ffc42e']),bot:pick(['#3f4a63','#5a5470','#6b5b4a']),shoe:'#e8e2d6',sleeve:day.m>=6&&day.m<=9?0:1};
  if(kind=='granny')Object.assign(o,{hs:'bun',hc:'#b9b5c0',bh:11,lh:8,top:'#a58bb8',bot:'#6d5b6b',smile:1});if(kind=='pupil')Object.assign(o,{h:11,bw:9,bh:9,lh:7,top2:pick(['#e5484d','#4a78d6']),hat:'#ffd23f'});if(kind=='jog')Object.assign(o,{top:'#7be0c0',bot:'#2b2238',shoe:'#ff8f70'});else if(cold&&kind!='pupil'&&Math.random()<.4)o.hat='knit';
- const way=Math.random()<.5?1:-1,far=kind!='bike'&&Math.random()<.3;pass.push({kind:'pass',type:kind,id:90+passN++%9,o,way,x:far?29.2:21.7,y:way>0?-9:32,sp:{walk:1.15,granny:.6,dog:.95,jog:2.4,bike:3.2,pupil:1.2}[kind],f:0,dir:way>0?-1:1,back:way<0,pose:'go',path:[]})}
+ const way=Math.random()<.5?1:-1,far=kind!='bike'&&Math.random()<.3;pass.push({kind:'pass',type:kind,id:90+passN++%9,o,way,x:far?30.2:22.7,y:way>0?-9:32,sp:{walk:1.15,granny:.6,dog:.95,jog:2.4,bike:3.2,pupil:1.2}[kind],f:0,dir:way>0?-1:1,back:way<0,pose:'go',path:[]})}
 function passTick(d,m){for(const p of pass){p.y+=p.way*p.sp*d;p.f+=d*(p.type=='jog'?10:p.type=='granny'?4:6)}pass=pass.filter(p=>p.y>-10&&p.y<33);
  if(mt>passAt){const late=m<330||m>1380;if(pass.length<6&&!(late&&Math.random()<.85))addPass();passAt=mt+rnd(8,18)}}
 // ---- rare visitors ----
@@ -276,7 +335,7 @@ function diary(m){if(day.closed)return[];const h=(k,n)=>hash(day.n,k,91)*n|0,L=[
  A(540,`${kids[0].par.papa?'パパ':'ママ'}とベビーカーで登園。きょうの服は「${kids[0].wearN}」`);
  A(552,['先生にだっこされてごきげん','ボールプールへ一直線','ちょっとだけ泣いて、すぐ笑った','くつ箱が気になるもよう'][h(1,4)]);A(575,['あさの会。おうたで手をぱちぱち','あさの会。タンバリンを独占','あさの会。となりの子の足をさわってた'][h(2,3)]);
  if(day.walk){A(day.walk,'みんなでおさんぽに出発');A(day.walk+14+h(3,8),['はとをゆびさして「あっ！」','でんしゃに手をふった','ワンワンと目があった','風でまゆげがおでこになった'][h(4,4)]);A(day.walk+36+h(5,10),['すべり台を先生といっしょに3回','砂をにぎってはなさない','落ちてた葉っぱをおみやげに'][h(6,3)]);A(day.walkEnd,'園にもどって手をごしごし')}
- else A(602,`きょうは「${day.play}」。${['まざりたくてハイハイで突進','まねっこして大わらい','道具をなめようとして止められた'][h(7,3)]}`);
+ else A(602,day.ev?`きょうは「${day.play}」。${day.ev.di}`:`きょうは「${day.play}」。${['まざりたくてハイハイで突進','まねっこして大わらい','道具をなめようとして止められた'][h(7,3)]}`);
  A(705,`給食は${day.menu}。${['ぜんぶ食べた！','半分こぼした','おかわりの顔をしてた','スプーンを自分で持った'][h(8,4)]}`);A(day.nap+kids[0].napOff,['とんとん2分でねむった','ねむる前にひと暴れ','くまをぎゅっとしたままおやすみ'][h(9,3)]);A(day.napEnd+kids[0].wake,['ねぐせ満点でおはよう','にこにこで起きた','まだ半分ねてる'][h(10,3)]);
  A(day.snack+4,`おやつは${day.snackN}。${['両手もち','ひとくちが大きい','となりのも見てる'][h(11,3)]}`);A(day.snack+50+h(12,20),['うさぎ組に遠征してピアノをばんばん','おうちの窓から「ばあ！」を連発','たっちして、いっぽ、にほ','つみきを2こ積んでドヤ顔'][h(13,4)]);
  A(1080,`${kids[0].par2.papa?'パパ':'ママ'}がおむかえ。だっこでバイバイ`);return L.filter(l=>l[0]<=m)}

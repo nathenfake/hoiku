@@ -136,7 +136,7 @@ function slotMachine(L){
  hits.push({x:x-40,y:y-39,w:42,h:52,slot:true})
  }])
 }
-let part=0,pageNo=0,chosen=-1,crawling=false,ownedOnly=false,rolling=false,lastWin='',reels='🍒  🍋  7';
+let part=0,pageNo=0,chosen=-1,crawling=false,ownedOnly=false,rolling=false,lastWin='',lastGift='',reels='🍒  🍋  7';
 const shop=()=>document.getElementById('shop');
 function openShop(mode='wear'){
  const d=shop(),w=wallet();
@@ -145,28 +145,28 @@ function openShop(mode='wear'){
  const body=d.querySelector('main'),btn=(name,fn,on=false)=>{const b=document.createElement('button');b.textContent=name;b.onclick=fn;b.classList.toggle('sel',on);return b};
  $('closeShop').onclick=()=>d.close();$('ward').onclick=()=>openShop();$('spinTab').onclick=()=>openShop('spin');$('backup').onclick=()=>openShop('save');
  if(mode=='save'){
- body.innerHTML='<h2>セーブデータ</h2><p>このブラウザに自動保存します。機種変更やデータの削除前にファイルを保存してください。</p><p>図鑑・お金・服・着用中のコーデ・スロット回数が対象です。</p>';
+ body.innerHTML='<h2>セーブデータ</h2><p>このブラウザに自動保存します。機種変更やデータの削除前にファイルを保存してください。</p><p>図鑑・お金・服・スロットの景品・着用中のコーデ・スロット回数が対象です。</p>';
  body.append(btn('バックアップを保存',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ren:1,save})],{type:'application/json'}));a.download='れんの保育園-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}));
  const f=document.createElement('input');f.type='file';f.accept='.json';
  f.onchange=async()=>{try{
  const obj=JSON.parse(await f.files[0].text()),s=obj.save,v=s.closet,valid=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
- if(obj.ren!==1||!valid(v.coins,1e9)||!valid(v.plays,4)||!valid(v.date,1e6)||!Array.isArray(v.owned)||!v.owned.every(id=>valid(id,400))||!Array.isArray(v.eq)||v.eq.length!==4||!v.eq.every((id,j)=>id===-1||valid(id,100)&&v.owned.includes(j*100+id))||!valid(s.eye,10)||!s.found||!Object.entries(s.found).every(([k,t])=>RARE.some(r=>r[0]===k)&&typeof t=='string')||!Array.isArray(s.caught||[])||!(s.caught||[]).every(x=>typeof x=='string'))throw Error();
+ if(obj.ren!==1||!valid(v.coins,1e9)||!valid(v.plays,4)||!valid(v.date,1e6)||!Array.isArray(v.owned)||!v.owned.every(id=>valid(id,400))||!Array.isArray(v.eq)||v.eq.length!==4||v.gifts!==undefined&&(!Array.isArray(v.gifts)||!v.gifts.every(a=>PRIZE.includes(a)||SPECIAL.includes(a)))||!v.eq.every((id,j)=>id===-1||valid(id,100)&&v.owned.includes(j*100+id))||!valid(s.eye,10)||!s.found||!Object.entries(s.found).every(([k,t])=>RARE.some(r=>r[0]===k)&&typeof t=='string')||!Array.isArray(s.caught||[])||!(s.caught||[]).every(x=>typeof x=='string'))throw Error();
  if(confirm('今のセーブをこのファイルの内容に置き換えますか？')){save=s;keep();location.reload()}
  }catch{alert('セーブファイルを確認してください')}};
  body.append(btn('ファイルから復元',()=>f.click()));return
  }
  if(mode=='spin'){
- body.innerHTML='<h2>おそとスロット</h2><div class="reels">'+reels+'</div><p id="win">'+lastWin+'</p><p>日本時間の午前0時に回数が戻ります</p>';
+ body.innerHTML='<h2>おそとスロット</h2><div class="reels">'+reels+'</div><p id="win">'+lastWin+'</p><p>1日3回まで無料。日本時間の午前0時に、また3回まわせます</p>';if(lastGift){const c=icon(lastGift,4);c.style.cssText='display:block;margin:4px auto;image-rendering:pixelated';$('win').after(c)}
  const b=btn(rolling?'回転中…':'無料でまわす　残り '+(3-w.plays)+' 回',()=>{
  if(rolling||wallet().plays>=3)return;
  const u=Math.random(),j=u<.4?0:u<.7?1:u<.9?2:u<.98?3:4;
  const prize=[30,50,100,300,1000][j];
- w.plays++;w.coins+=prize;keep();rolling=true;b.disabled=true;
+ w.plays++;w.coins+=prize;const won=j==1||j==2?winGift(PRIZE):j>2?winGift(SPECIAL):null;keep();rolling=true;b.disabled=true;
  const box=body.querySelector('.reels');let count=0;
  const timer=setInterval(()=>{box.textContent=Array.from({length:3},()=>['🍒','🍋','⭐','7'][Math.random()*4|0]).join(' ');
- if(++count>=12){clearInterval(timer);rolling=false;reels=['🍒 🍋 ⭐','🍒 🍒 🍒','🍋 🍋 🍋','⭐ ⭐ ⭐','7 7 7'][j];lastWin='＋'+prize+'円！';if(d.open&&d.querySelector('.reels'))openShop('spin')}},80)
+ if(++count>=12){clearInterval(timer);rolling=false;reels=['🍒 🍋 ⭐','🍒 🍒 🍒','🍋 🍋 🍋','⭐ ⭐ ⭐','7 7 7'][j];lastWin='＋'+prize+'円！'+(won?'　'+won[1]+' をもらった！':'');lastGift=won?won[0]:'';uiKey='';if(d.open&&d.querySelector('.reels'))openShop('spin')}},80)
  },true);b.disabled=rolling||w.plays>=3;body.append(b);
- const odds=document.createElement('p');odds.textContent='参加賞 30円（40%）　🍒 50円（30%）　🍋 100円（20%）　⭐ 300円（8%）　777 1,000円（2%）';body.append(odds);return
+ const odds=document.createElement('p');odds.textContent='参加賞 30円（40%）　🍒 50円（30%）　🍋 100円（20%）　⭐ 300円（8%）　777 1,000円（2%）';const gp=document.createElement('p');gp.textContent='🍒か🍋がそろうと、差し入れの景品も1つもらえる。⭐か777なら、とくべつな景品。まだ持っていない物だけが出る（いま '+(w.gifts||[]).length+'/'+(PRIZE.length+SPECIAL.length)+' 個）';body.append(gp);body.append(odds);return
  }
  const id=part*100+chosen,own=chosen<0||w.owned.includes(id),price=prices[grade(chosen)],eq=w.eq.slice();eq[part]=chosen;
  const band=document.createElement('div');band.className='band';
