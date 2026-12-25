@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>れんの保育園</title>
+<meta name="claude:search" content="ドット絵の保育園シミュレーション。日付と時刻に合わせて子どもたちが登園し、あそび、給食、おひるね、おさんぽ、おむかえまで一日を過ごすようすをのぞける。季節と天気で園の飾りや服、外の鳥や花が変わり、おもちゃの差し入れやレアな来客の図鑑もある。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
+<style>
+:root{color-scheme:light;--ink:#26304f;--y:#ffd84a;--sky:#d9effb;--red:#e0484d;--line:#26304f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#a9d98a;color:var(--ink);font:15px/1.5 DotGothic16,"Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,canvas:focus-visible{outline:3px solid #4a78d6;outline-offset:2px}
+#v{position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated;touch-action:none;cursor:grab}
+.card{position:fixed;background:#fff;border:3px solid var(--line);box-shadow:4px 4px 0 rgba(38,48,79,.28)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="v" tabindex="0" aria-label="保育園のようす"></canvas>
+<style>
+#p{top:14px;right:14px;width:348px;max-height:calc(100% - 28px);display:flex;flex-direction:column}
+#hd{background:var(--y);padding:8px 10px 6px;border-bottom:3px solid var(--line)}
+.r{display:flex;align-items:center;gap:6px}.sp{flex:1}
+#date{font-size:17px;white-space:nowrap}#clk{font-size:40px;line-height:1;letter-spacing:.02em;color:#b3262d;font-variant-numeric:tabular-nums}
+.nv{width:32px;height:36px;border:0;background:none;font-size:15px;padding:0}
+#wx{font-size:14px}#mb{border:2px solid var(--line);background:#cfd5e2;width:40px;height:34px;padding:0;display:grid;place-items:center;position:relative}#mb svg{opacity:.75}#mb::after{content:'';position:absolute;width:3px;height:36px;background:var(--red);transform:rotate(45deg)}#mb[aria-pressed=true]{background:#7fd694}#mb[aria-pressed=true] svg{opacity:1}#mb[aria-pressed=true]::after{display:none}#fold{border:2px solid var(--line);background:#fff;width:38px;height:34px;padding:0}
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);background:var(--sky);border-bottom:3px solid var(--line)}
+#tabs button{border:0;border-right:2px solid var(--line);background:none;height:44px;padding:0;font-size:14px}#tabs button:last-child{border:0}#tabs [aria-selected=true]{background:var(--line);color:#fff}
+#bd{overflow-y:auto;padding:12px;overscroll-behavior:contain}#p.shut #tabs,#p.shut #bd{display:none}
+h2{font-size:15px;font-weight:400;margin:16px 0 8px;padding:0 0 3px;border-bottom:4px solid var(--y);line-height:1.4}h2:first-child{margin-top:0}
+#now{background:var(--sky);padding:10px;display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:center}#now canvas{width:64px;image-rendering:pixelated}#now b{font-weight:400;font-size:17px;line-height:1.35;display:block}#now small,.mu{font-size:13px;color:#56607c}
+.tg{display:flex;justify-content:space-between;align-items:center;min-height:44px;width:100%;border:0;background:none;padding:0;text-align:left}.tg i{width:52px;height:28px;border:2px solid var(--line);background:#cfd5e2;position:relative;flex:none}.tg i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border:2px solid var(--line)}.tg[aria-checked=true] i{background:#4fae6a}.tg[aria-checked=true] i::after{left:26px}
+ol{list-style:none;margin:0;padding:0}ol li{display:grid;grid-template-columns:50px 1fr;gap:6px;padding:5px 0;border-top:1px dashed #b9c1d4;font-size:14px}ol li span{color:var(--red)}
+.g{display:grid;gap:6px}.g5{grid-template-columns:repeat(5,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.g button,.bt{border:2px solid var(--line);background:#fff;min-height:44px;padding:4px 2px;font-size:13px;line-height:1.25}.g button[aria-pressed=true],.bt.on{background:var(--y)}.g canvas{display:block;margin:0 auto 2px;image-rendering:pixelated}
+.g button:hover,.bt:hover{background:#eef7fd}.g button[aria-pressed=true]:hover{background:var(--y)}
+.un canvas{filter:brightness(0) opacity(.22)}
+#msg{min-height:42px;font-size:14px;margin:8px 0 0}input[type=range]{width:100%;height:36px;accent-color:#e0484d;margin:0}
+dl{display:grid;grid-template-columns:92px 1fr;margin:0;font-size:14px}dt,dd{margin:0;padding:6px 0;border-top:1px dashed #b9c1d4}dt{color:#56607c}
+#sn{display:grid;grid-template-columns:repeat(4,1fr);background:var(--sky);padding:8px 0 4px;margin-bottom:8px;text-align:center;font-size:13px}#sn canvas{width:60px;image-rendering:pixelated;display:block;margin:0 auto}
+</style>
+<section id="p" class="card" aria-label="園の画面">
+ <div id="hd"><div class="r"><button class="nv" id="dp" aria-label="前の日">◀</button><span id="date"></span><button class="nv" id="dn" aria-label="次の日">▶</button><span class="sp"></span><button id="mb" aria-pressed="false"><svg width="18" height="28" viewBox="0 0 18 28" shape-rendering="crispEdges" aria-hidden="true"><path fill="#26304f" d="M2 0h14v1h1v1h1v24h-1v1h-1v1H2v-1H1v-1H0V2h1V1h1z"/><path fill="#8fd0f5" d="M2 4h14v17H2z"/><path fill="#fff" d="M7 2h4v1H7zM8 23h2v2H8z"/><path fill="#e0484d" d="M9 7l5 4H4z"/><path fill="#fff" d="M5 11h8v6H5z"/><path fill="#6cc26a" d="M2 17h14v4H2z"/><path fill="#26304f" d="M8 13h2v4H8z"/></svg></button><button id="fold" aria-label="画面をたたむ・ひらく">▲</button></div>
+ <div class="r"><span id="clk"></span><span class="sp"></span><span id="wx"></span></div></div>
+ <div id="tabs" role="tablist"></div><div id="bd"></div>
+</section>
+<style>
+#w{top:14px;left:14px;width:min(372px,calc(100vw - 390px));display:none}#w.on{display:block}#w header{background:#4fae6a;color:#fff;padding:5px 8px;border-bottom:3px solid var(--line);display:flex;align-items:center;gap:8px;min-height:38px}#w header button{margin-left:auto;border:2px solid var(--line);background:#fff;color:var(--ink);min-width:38px;height:30px;padding:0 6px}#w canvas{display:block;width:100%;image-rendering:pixelated}#wc{padding:6px 10px;font-size:14px;min-height:34px}#w.shut canvas,#w.shut #wc{display:none}#w.shut header{border:0}
+#z{left:14px;bottom:14px;display:flex}#z button{width:44px;height:44px;border:0;border-right:2px solid var(--line);background:#fff;font-size:18px;padding:0}#z button:last-child{border:0;width:auto;padding:0 12px;font-size:14px}
+#toast{left:50%;transform:translateX(-50%);bottom:74px;padding:10px 16px;background:var(--y);display:none;max-width:88vw;text-align:center}
+body:not(.mob) #p{max-width:calc(100vw - 28px)}
+@media(max-width:760px){body:not(.mob) #w{width:min(300px,calc(100vw - 28px));top:auto;bottom:76px}}
+.mob #p{display:contents}.mob #hd,.mob #tabs,.mob #bd{position:fixed;left:0;right:0;z-index:2}
+.mob #hd{top:0;padding:6px 10px;display:grid;grid-template-columns:auto 1fr;align-items:center}.mob #hd .r:last-child{justify-content:flex-end}.mob #clk{font-size:30px;order:2}.mob #hd .r:last-child .sp{display:none}.mob #wx{font-size:13px;text-align:right}.mob #fold{display:none}.mob #date{font-size:15px}.mob .nv{width:30px;height:44px}.mob #mb{height:40px}
+.mob #p #tabs{display:grid;bottom:0;border:0;border-top:3px solid var(--line)}.mob #tabs button{height:54px;font-size:14px}
+.mob #bd{bottom:57px;max-height:44%;background:#fff;border-top:3px solid var(--line);z-index:3}
+.mob #w{top:62px;left:8px;right:8px;width:auto;max-width:440px;margin:auto}
+.mob #z{left:8px;bottom:67px}.mob:has(#p:not(.shut)) #z{display:none}.mob #toast{bottom:auto;top:72px;width:max-content;z-index:4}
+@media(max-width:350px){.mob #wx{display:none}}
+@media(min-width:761px){.mob #hd,.mob #tabs,.mob #bd{left:50%;right:auto;width:460px;margin-left:-230px;border-left:3px solid var(--line)!important;border-right:3px solid var(--line)!important}}
+#z #zh{width:auto;padding:0 12px;font-size:14px}
+</style>
+<section id="w" class="card" aria-label="おさんぽディスプレイ"><header><span id="wt">おさんぽ中</span><button id="wf" aria-label="おさんぽ画面をたたむ・ひらく">－</button></header><canvas id="wv" width="300" height="140"></canvas><div id="wc"></div></section>
+<div id="z" class="card"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh">全体</button></div>
+<div id="toast" class="card" role="status"></div>
+<script src="sprites.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="main.js"></script>
+</body></html>
