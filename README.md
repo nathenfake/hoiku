@@ -1,3 +1,3 @@
-# れんの保育園
+# れんくんの保育園
 
 https://nathenfake.github.io/hoiku/

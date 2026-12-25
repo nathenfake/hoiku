@@ -146,7 +146,7 @@ function openShop(mode='wear'){
  $('closeShop').onclick=()=>d.close();$('ward').onclick=()=>openShop();$('spinTab').onclick=()=>openShop('spin');$('backup').onclick=()=>openShop('save');
  if(mode=='save'){
  body.innerHTML='<h2>セーブデータ</h2><p>このブラウザに自動保存します。機種変更やデータの削除前にファイルを保存してください。</p><p>図鑑・お金・服・スロットの景品・着用中のコーデ・スロット回数が対象です。</p>';
- body.append(btn('バックアップを保存',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ren:1,save})],{type:'application/json'}));a.download='れんの保育園-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}));
+ body.append(btn('バックアップを保存',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ren:1,save})],{type:'application/json'}));a.download='れんくんの保育園-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}));
  const f=document.createElement('input');f.type='file';f.accept='.json';
  f.onchange=async()=>{try{
  const obj=JSON.parse(await f.files[0].text()),s=obj.save,v=s.closet,valid=(x,n)=>Number.isInteger(x)&&x>=0&&x<n;
