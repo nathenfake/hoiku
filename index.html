@@ -43,7 +43,7 @@ dl{display:grid;grid-template-columns:92px 1fr;margin:0;font-size:14px}dt,dd{mar
 <style>
 #w{top:14px;left:14px;width:min(372px,calc(100vw - 390px));display:none}#w.on{display:block}#w header{background:#4fae6a;color:#fff;padding:5px 8px;border-bottom:3px solid var(--line);display:flex;align-items:center;gap:8px;min-height:38px}#w header button{margin-left:auto;border:2px solid var(--line);background:#fff;color:var(--ink);min-width:38px;height:30px;padding:0 6px}#w canvas{display:block;width:100%;image-rendering:pixelated}#wc{padding:6px 10px;font-size:14px;min-height:34px}#w.shut canvas,#w.shut #wc{display:none}#w.shut header{border:0}
 #z{left:14px;bottom:14px;display:flex}#z button{width:44px;height:44px;border:0;border-right:2px solid var(--line);background:#fff;font-size:18px;padding:0}#z button:last-child{border:0;width:auto;padding:0 12px;font-size:14px}
-#toast{left:50%;transform:translateX(-50%);bottom:74px;padding:10px 16px;background:var(--y);display:none;max-width:88vw;text-align:center}
+#toast{white-space:pre-line;text-wrap:balance;left:50%;transform:translateX(-50%);bottom:74px;padding:10px 16px;background:var(--y);display:none;max-width:88vw;text-align:center}
 body:not(.mob) #p{max-width:calc(100vw - 28px)}
 @media(max-width:760px){body:not(.mob) #w{width:min(300px,calc(100vw - 28px));top:auto;bottom:76px}}
 .mob #p{display:contents}.mob #hd,.mob #tabs,.mob #bd{position:fixed;left:0;right:0;z-index:2}
@@ -61,7 +61,7 @@ body:not(.mob) #p{max-width:calc(100vw - 28px)}
 <div id="z" class="card"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh">全体</button><button id="closetBtn" onclick="showWardrobe()">着せ替え</button></div>
 <button id="evn" class="card" hidden></button>
 <div id="toast" class="card" role="status"></div>
-<script src="sprites.js?v=20261225c"></script><script src="world.js?v=20261225c"></script><script src="sim.js?v=20261225c"></script><style>
+<script src="sprites.js?v=20261225d"></script><script src="world.js?v=20261225d"></script><script src="sim.js?v=20261225d"></script><style>
 #z #closetBtn{width:auto;padding:0 9px;background:#ffe27e;font-size:14px}
 #shop{padding:0;width:min(480px,96vw);max-height:94dvh;color:#26304f;border:3px solid;background:#fffaf0;font-size:14px}
 #shop::backdrop{background:#16233b80}
@@ -75,7 +75,7 @@ body:not(.mob) #p{max-width:calc(100vw - 28px)}
 .shopgrid canvas{display:block;width:min(72px,100%);height:auto;image-rendering:pixelated;margin:0 auto 3px;background:#f3f4fa}
 .shopgrid small{display:block;font-size:11px;font-weight:bold;margin-top:4px}
 .reels{background:white;border:6px solid #e55253;box-shadow:0 0 0 3px #26304f inset;font-size:42px;padding:20px;margin:16px}
-</style><dialog id="shop"></dialog><script src="closet.js?v=20261225c"></script><script src="events.js?v=20261225c"></script><script src="main.js?v=20261225c"></script>
+</style><dialog id="shop"></dialog><script src="closet.js?v=20261225d"></script><script src="events.js?v=20261225d"></script><script src="main.js?v=20261225d"></script>
 <script>
 if(location.hostname==='127.0.0.1' && location.port==='8752'){
 let last;

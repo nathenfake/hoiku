@@ -284,7 +284,7 @@ function visitTick(v,dt){const{p,s,k}=v;step(p,dt);if(v.ride&&v.ph==0){v.vx=p.x;
  else if(v.ph==9&&!p.path.length){v.gone=1;if(v.type=='out'){k.st='away';v.done1=1}}
  if(v.gone&&v.done1)visits=visits.filter(q=>q!=v)}
 // ---- snapping to any moment ----
-function snap(){const m=tod(T);if(!day||day.n!=dnum(T)){makeDay(T);dayChanged()}const ph=phase(m);visits=[];items=[];fx=[];if(!pass.length){addPass();pass[0].y=rnd(-4,22)}
+function snap(){const m=tod(T);if(!day||day.n!=dnum(T)){makeDay(T);dayChanged()}const ph=phase(m);neoReset();visits=[];items=[];fx=[];if(!pass.length){addPass();pass[0].y=rnd(-4,22)}
  for(const k of kids){k.path=[];k.then=null;k.cry=0;k.item=null;k.ph=null;k.sp=null;k.z=0;const on=ph!='closed'&&m>=k.arr+.05&&m<k.dep;k.rest=0;k.sitT=0;k.st=!on?'away':ph=='walk'?'walk':'in';k.parked=on&&k.park!=null;if(k.st=='in'){let p=ph;if(ph=='nap'&&(m<day.nap+k.napOff||m>day.napEnd+k.wake))p='free';placeKid(k,p,true);if(p=='free')k.until=mt+(k.ren?1.8:rnd(5,30))}}
  sens.forEach((s,i)=>{s.path=[];s.then=null;s.busy=0;s.at=0;s.ph=null;s.until=0;s.pose='stand';s.st=ph=='closed'?'away':ph=='walk'&&i<3?'walk':'in';s.x=[3,4,10,14][i];s.y=[5.6,12.9,9.4,11.5][i];if(s.st=='in'){senTick(s,ph,m);if(s.path.length){const e=s.path[s.path.length-1];s.x=e[0];s.y=e[1];s.path=[];const f=s.then;s.then=null;f&&f()}}});lastPh=ph;evSnap(ph)}
 let lastPh='';
@@ -307,7 +307,7 @@ function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dn
   for(const s of sens){senTick(s,ph,m);if(s.st=='in')step(s,d);s.f+=d*2}}
  for(const v of visits)visitTick(v,d);
  for(const i of items)giftTick(i,d);
- oballTick(d);evTick(d,ph,m);moriTick(d);leafTick(d);
+ oballTick(d);neoTick(d,ph,m);evTick(d,ph,m);moriTick(d);leafTick(d);
  fx=fx.filter(f=>f.t>mt);items.forEach(i=>{if(mt>i.t)i.kids.forEach(k=>{k.item=null;k.until=0})});items=items.filter(i=>mt<=i.t)}
 // ---- people walking past ----
 let pass=[],passAt=6,passN=0;
