@@ -57,7 +57,29 @@ body:not(.mob) #p{max-width:calc(100vw - 28px)}
 #z #zh{width:auto;padding:0 12px;font-size:14px}
 </style>
 <section id="w" class="card" aria-label="おさんぽディスプレイ"><header><span id="wt">おさんぽ中</span><button id="wf" aria-label="おさんぽ画面をたたむ・ひらく">－</button></header><canvas id="wv" width="300" height="140"></canvas><div id="wc"></div></section>
-<div id="z" class="card"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh">全体</button></div>
+<div id="z" class="card"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh">全体</button><button id="closetBtn" onclick="showWardrobe()">着せ替え</button></div>
 <div id="toast" class="card" role="status"></div>
-<script src="sprites.js"></script><script src="world.js"></script><script src="sim.js"></script><script src="main.js"></script>
-</body></html>
+<script src="sprites.js?v=20261225a"></script><script src="world.js?v=20261225a"></script><script src="sim.js?v=20261225a"></script><style>
+#z #closetBtn{width:auto;padding:0 9px;background:#ffe27e;font-size:14px}
+#shop{padding:0;width:min(480px,96vw);max-height:94dvh;color:#26304f;border:3px solid;background:#fffaf0;font-size:14px}
+#shop::backdrop{background:#16233b80}
+#shop header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:#ffdb64;border-bottom:3px solid;padding:6px}
+#shop button{background:white;border:2px solid #26304f;padding:5px;margin:2px;min-height:36px}
+#shop .sel{background:#ffdf74;box-shadow:inset 0 -3px #efab4f}
+#shop main{text-align:center;padding:8px}
+#shop .band{background:#d9effb;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.shopgrid{display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0}
+#shop .shopgrid button{font-size:12px;line-height:1.35;padding:3px 2px;overflow-wrap:anywhere}
+.shopgrid canvas{display:block;width:min(72px,100%);height:auto;image-rendering:pixelated;margin:0 auto 3px;background:#f3f4fa}
+.shopgrid small{display:block;font-size:11px;font-weight:bold;margin-top:4px}
+.reels{background:white;border:6px solid #e55253;box-shadow:0 0 0 3px #26304f inset;font-size:42px;padding:20px;margin:16px}
+</style><dialog id="shop"></dialog><script src="closet.js?v=20261225a"></script><script src="main.js?v=20261225a"></script>
+<script>
+if(location.hostname==='127.0.0.1' && location.port==='8752'){
+let last;
+setInterval(async()=>{try{const v=(await Promise.all(['index.html','sprites.js','world.js','sim.js','closet.js','main.js'].map(async f=>{const r=await fetch(f,{method:'HEAD',cache:'no-store'});return r.headers.get('last-modified')}))).join();if(last&&v!==last)location.reload();last=v}catch{}},2500)}
+</script></body></html>
+
+
+
+
