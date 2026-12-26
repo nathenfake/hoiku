@@ -150,12 +150,39 @@ function bikeDraw(v,X,Y,d){const g=bkA.getContext('2d'),t=bkB.getContext('2d'),p
  for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])G.drawImage(bkB,X-36+x,Y-56+y);G.drawImage(bkA,X-36,Y-56);
  if(ride){p.x=v.vx;p.y=v.vy;const w=q(-.04,0,24);put(human({...o,pose:'head',back:d>0?1:0,act:undefined}),X+w[0],Y+w[1]+1,d)}
  if(d>0)kid()}
+// 送り迎えで押すベビーカー：奥（遠い車輪・ほろ）→子ども→手前（かご・毛布・近い車輪）の順に重ねる
+// 子どもはいつも手前を向く。near＝取っ手が手前（奥へ進む時）。fr＝車輪の回り具合
+const pramC={},PLEAD=.98;
+function pramArt(c,near,fr){const key=c+near+fr;if(pramC[key])return pramC[key];const W=.33,L=.47;
+ const mk=()=>{const q=document.createElement('canvas');q.width=64;q.height=64;return q},A=mk(),B=mk(),a=A.getContext('2d'),b=B.getContext('2d');for(const g of[a,b])g.translate(32,46);
+ const dot=(g,q,x,y,w=1,h=1)=>{g.fillStyle=q;g.fillRect(Math.round(x),Math.round(y),w,h)};
+ const line=(g,q,m,n,w=1,h=1)=>{for(let i=0;i<=30;i++)dot(g,q,m[0]+(n[0]-m[0])*i/30,m[1]+(n[1]-m[1])*i/30,w,h)};
+ const wheel=(g,x,y)=>{const o=P(x,y,3.2).map(Math.round),t=fr*Math.PI/4;for(const[ox,r,q]of[[-1,3.3,'#2f3447'],[0,3.3,'#4a5168'],[0,2.1,'#b4bac9']])for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++)if(u*u+v*v<=r*r)dot(g,q,o[0]+ox+u,o[1]+Math.round(-u/2-ox*.5)+v);
+  for(const r of[-1.6,1.6]){const u=Math.round(Math.cos(t)*r);dot(g,'#5b6478',o[0]+u,o[1]+Math.round(-u/2+Math.sin(t)*r))}dot(g,'#f4f6fb',o[0],o[1])};
+ const bar=(g,k)=>{for(const x of[-.27,.27])line(g,'#5b6478',P(x,k*(L-.04),12),P(x,k*.8,20),2,1);line(g,'#3a3f52',P(-.31,k*.8,21),P(.31,k*.8,21),2,3);line(g,'#9aa1b5',P(-.31,k*.8,21),P(.31,k*.8,21),2,1)};
+ // 奥
+ wheel(a,-W+.04,-L+.1);wheel(a,-W+.04,L-.1);if(!near)bar(a,-1);
+ box(a,-W+.06,-L+.06,4,2*W-.12,2*L-.12,2,'#4a5168','#3a3f52','#4a5168');
+ flat(a,-W,-L,2*W,2*L,'#dccfb8',13);
+ const Y0=-.1,hood=t=>[Y0-.42*Math.cos(t),13+17*Math.sin(t)],n=6,H=W+.03;
+ for(let i=0;i<n;i++){const[y0,z0]=hood(i/n*Math.PI/2),[y1,z1]=hood((i+1)/n*Math.PI/2);poly(a,[P(-H,y0,z0),P(H,y0,z0),P(H,y1,z1),P(-H,y1,z1)],mix(c,i%2?1.28:1.16))}
+ poly(a,[P(-H,Y0,13),P(H,Y0,13),P(H,Y0,30),P(-H,Y0,30)],mix(c,.55));
+ poly(a,[P(H,Y0,13),...Array.from({length:n+1},(_,i)=>{const[y,z]=hood(i/n*Math.PI/2);return P(H,y,z)})],mix(c,.76));
+ line(a,'#fff6e6',P(-H,Y0,30),P(H,Y0,30),1,2);line(a,'#fff6e6',P(H,Y0,30),P(H,Y0,14),1,1);
+ // 手前：かご、毛布、車輪
+ wallX(b,W,-L,L,5,13,mix(c,.72));wallY(b,L,-W,W,5,13,c);wallX(b,W,-L,L,11,13,'#e6dcc8');wallY(b,L,-W,W,11,13,'#fff6e6');
+ box(b,-W+.02,.14,13,2*W-.04,L-.14,2,'#fffaf0','#dccfb8','#f3e8d2');for(const x of[-.16,.06])flat(b,x,.14,.1,L-.14,mix(c,1.25),15);
+ if(near)bar(b,1);wheel(b,W+.02,-L+.1);wheel(b,W+.02,L-.1);
+ const rim=q=>{const o=mk(),t=mk(),e=t.getContext('2d'),r=o.getContext('2d');e.drawImage(q,0,0);e.globalCompositeOperation='source-in';e.fillStyle=OUT;e.fillRect(0,0,64,64);for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])r.drawImage(t,x,y);r.drawImage(q,0,0);return o};
+ return pramC[key]=[rim(A),rim(B)]}
+// 押す人から見たベビーカーの位置。向きをかえる時は、車道の側をぐるっと回す（とばない）
+function pramTurn(v,d){const to=d>0?0:Math.PI;if(v.th==null)v.th=to;else if(v.ride||v.push&&v.type=='out'){const s=Math.max(0,Math.min(.1,mt-v.tm))*5;v.th+=Math.max(-s,Math.min(s,to-v.th))}v.tm=mt;return[Math.sin(v.th)*PLEAD,-Math.cos(v.th)*PLEAD]}
 function vehicle(v){const face=v.ph>=4?(v.end<8?1:-1):(v.end<8?-1:1);const[sx,sy]=P(v.vx,v.vy),d=face;const riding=v.ride,p=v.p;
  if(v.car=='bike'){bikeDraw(v,sx|0,sy|0,d)}
- else{const X=sx+(riding||v.push?11*d:0),Y=sy-(riding||v.push?6*d:0);G.fillStyle='rgba(40,30,60,.16)';G.fillRect(X-8|0,Y-1|0,16,3);const par=()=>{if(riding){p.x=v.vx;p.y=v.vy;put(human({...p.o,...(wxNow()=='rain'?{umb:-1}:{}),pose:v.t<mt&&p.path.length?'walk':'hold',f:(p.f|0)%4,back:d>0?1:0}),sx,sy,d)}};if(d<0)par();
-  const col=strC(v.k);ring(X-6,Y-3,3,OUT);ring(X+6,Y-3,3,OUT);R4(OUT,X-8,Y-16,17,12);R4(col,X-7,Y-15,15,10);R4(mix(col,.85),X-7,Y-8,15,3);R4('#fff6e6',X-5,Y-14,11,5);
-  if(v.has=='v')babe(v.k,X,Y-6,d);R4(col,X-7,Y-9,15,4);R4(mix(col,.8),X-7,Y-6,15,2);
-  R4(OUT,X-8*d-(d<0?2:0),Y-27,10,2);R4(col,X-8*d-(d<0?1:0),Y-25,9,4);R4(OUT,X-8*d,Y-25,2,12);R4(OUT,X-10*d,Y-16,4,2);if(d>0)par()}
+ else{const[ox,oy]=pramTurn(v,d),x=v.vx+ox,y=v.vy+oy,[X,Y]=P(x,y).map(Math.round),first=ox+oy>0;
+  const par=()=>{if(riding){p.x=v.vx;p.y=v.vy;put(human({...p.o,...(wxNow()=='rain'?{umb:-1}:{}),pose:v.t<mt&&p.path.length?'walk':'hold',f:(p.f|0)%4,back:d>0?1:0}),sx,sy,d)}};if(first)par();
+  flat(G,x-.4,y-.52,.84,1.08,'rgba(40,30,60,.22)');const[A,B]=pramArt(strC(v.k),!first,riding?((Math.floor(v.vy*8)%4)+4)%4:0);
+  G.drawImage(A,X-32,Y-46);if(v.has=='v')babe(v.k,X,Y-6,-1);G.drawImage(B,X-32,Y-46);if(!first)par()}
  if(riding&&wxNow()=='rain'&&v.car!='bike')brolly(sx,sy,p.o,-d)}
 // 傘：柄は体の横の手で持ち、布は頭のてっぺんより上に広げる（頭や体に重ねない）
 function brolly(x,y,o,d=1,c=o.umbC||'#f08c3a',hi=o.umbC?mix(c,1.2):'#ffb066'){if(tyFlip(x,y,o,d,c))return;x|=0;y|=0;d=d<0?-1:1;const{h=11,bh=7,lh=4,bw=9,top='#f6c945',skin='#ffd9b8'}=o,X=x+d*((bw>>1)+4),rim=y-(h+bh+lh)-(o.hs=='bun'?9:o.hat?6:3),hy=y-lh-bh+4,mid=x+d*3;

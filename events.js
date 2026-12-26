@@ -308,8 +308,8 @@ const NEO={first:11,every:32,wait:3,step:.55,see:2.1}; // はじめ(分)・間(�
 // 道は2つ。どちらも棚の前→トンネルの前→プールのよこ→先生のいすの方。10分以上ころがってから先生の目にとまる
 const NEOWAY=[[[1.15,2.5],[1.2,1.42],[3.4,1.42],[4.3,1.45],[4.7,2.35],[7,2.35],[4.7,2.35],[4.7,4.15],[3.2,4.18]],[[1.15,2.5],[1.2,1.42],[3.4,1.42],[4.3,1.45],[4.7,2.35],[4.7,3.1],[4.7,2.35],[7,2.35],[4.7,2.35],[4.7,4.15],[3.2,4.18]]];
 let neo=null;
-// 1日10分のときは、3日に2日くらい、1回だけ。約3分ころがる
-const neoStarts=()=>game?(hash(day.n,0,72)<.67?[day.nap+Math.max(0,kids[0].napOff)+8]:[]):[0,1,2].map(i=>day.nap+Math.max(0,kids[0].napOff)+NEO.first+i*NEO.every+hash(day.n,i,71)*8).filter(t=>t<day.napEnd-18);
+// 1日10分のときは、毎日かならず1回。約3分ころがる
+const neoStarts=()=>game?[day.nap+Math.max(0,kids[0].napOff)+8]:[0,1,2].map(i=>day.nap+Math.max(0,kids[0].napOff)+NEO.first+i*NEO.every+hash(day.n,i,71)*8).filter(t=>t<day.napEnd-18);
 function neoReset(){neo=null;neoDone='';bedBlk=null;neoBox.hidden=true;neoBox.style.display='none';for(const s of sens)if(s.tuck){s.tuck=0;s.busy=0;s.ph=null;s.until=0}}
 const neoAt=(W,l)=>{for(let i=1;i<W.length;i++){const[a,b]=W[i-1],[c,e]=W[i],n=Math.hypot(c-a,e-b);if(l<=n||i==W.length-1){const u=Math.min(1,l/n);return[a+(c-a)*u,b+(e-b)*u]}l-=n}};
 const neoLen=W=>W.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-W[i][0],p[1]-W[i][1]),0);
@@ -322,7 +322,7 @@ function neoCall(see){const k=kids[0],s=see||sens.filter(s=>s.st=='in'&&!s.busy)
 function neoCome(){const k=kids[0],s=neo.s,[X,Y,D]=k.x<4.5&&k.y<2?[Math.max(1.75,k.x-.8),1.25,1]:k.x>5.4?[k.x-.8,2.35,1]:k.y<2.8?[k.x+.8,2.35,-1]:k.x>4.6&&k.y<3.7?[4.7,4.15,-1]:[k.x-.8,4.2,1];neo.low=k.y>2.8;neo.st='call';s.txt='あらあら、れんくん！';
  neoGo(s,X,Y,()=>{s.dir=D;s.pose='hold';s.txt='よいしょ、おふとんに もどろうね';if(neo){neo.st='lift';neo.at=mt}})}
 function neoTick(d,ph,m0){const k=kids[0],m=game?mt/12:m0;if(ph!='nap'||k.st!='in'||k.pose!='sleep'){if(neo)neoReset();return}
- if(!neo){if(sens.some(s=>s.tuck))return;const t=neoStarts().find(t=>m0>=t&&m0<t+(game?25:1.5)&&neoDone!=day.n+':'+Math.round(t*10));if(t==null)return;neoDone=day.n+':'+Math.round(t*10);const way=(neoStarts().indexOf(t)+day.n)%2;if(dream?.k===k)dream=null;neo={st:'roll',way,t0:m,next:m,l:0,l0:0,at:mt-9,turn:0};k.txt='ねぞうが すごくて、ころころ…'}
+ if(!neo){if(sens.some(s=>s.tuck))return;const t=neoStarts().find(t=>m0>=t&&m0<(game?day.napEnd-16:t+1.5)&&neoDone!=day.n+':'+Math.round(t*10));if(t==null)return;neoDone=day.n+':'+Math.round(t*10);const way=(neoStarts().indexOf(t)+day.n)%2;if(dream?.k===k)dream=null;neo={st:'roll',way,t0:m,next:m,l:0,l0:0,at:mt-9,turn:0};k.txt='ねぞうが すごくて、ころころ…'}
  const b=seat(k,beds),W=NEOWAY[neo.way],LEN=neoLen(W);
  if(neo.st=='roll'){if(m>=neo.next&&neo.l<LEN){neo.l0=neo.l;neo.l=Math.min(LEN,neo.l+NEO.step);neo.at=mt;neo.turn++;neo.next=m+.4+Math.random()*.3}
   const u=Math.min(1,(mt-neo.at)/1.2),w=u*u*(3-2*u);[k.x,k.y]=neoAt(W,neo.l0+(neo.l-neo.l0)*w);if(neo.l>=LEN)neo.end??=m;

@@ -12,7 +12,7 @@ const howFit=(c,m=34)=>{const s=Math.min(3,m/c.width,m/c.height);return cv(c,Mat
 const howIcon=k=>howArt[k]?howFit(pix(howArt[k].split('/'))):k=='ren'?cv(human({...kids[0].o,pose:'stand',eye:4}),34,47,7,15,27,37):k=='buggy'?howFit(parkedArt('#e5484d',1),40):k=='wear'?howFit(shopIcon(0,0),38):k=='mori'?howFit(beast('risu'),36):howFit(pix(ART[k]));
 function howtoText(){const yen=n=>n.toLocaleString('ja-JP')+'円',sm=mob||small();return[
  ['まずは',
-  ['ren','見ているだけで だいじょうぶ','園の1日が、約10分で進みます。'],
+  ['ren','見ているだけで だいじょうぶ','園の1日が、12分くらいで進みます。'],
   ['clock','1日のながれ','登園、あそび、給食、おひるね、おやつ、おむかえ。夜のあとは、つぎの朝へ。園がお休みの 土日と祝日は とばします。']],
  ['画面の動かしかた',
   ['hand','見る場所をかえる',mob?'園の絵を、指でなぞります。':'園の絵を、押したまま ひっぱります。'],
