@@ -39,3 +39,17 @@ function howtoText(){const yen=n=>n.toLocaleString('ja-JP')+'円',sm=mob||small(
   ['book','保存は 自動です',`登録は いりません。${sm?'この携帯':'このパソコン'}の中に残ります。つぎは、前に見ていた日から。いつもと同じ開きかたで 開いてください。`],
   ['fuusen','機種を かえるとき','図鑑は、「図鑑」のいちばん下の番号で もどせます。服とお金は、「着せ替え」の「保存」から。']]]}
 function howtoPanel(B){for(const[h,...L]of howtoText()){B.append(el('h2',{textContent:h}));const b=el('div',{className:'how'});for(const[k,t,s]of L)b.append(el('div',{},el('span',{className:'hi'},howIcon(k)),el('div',{},el('b',{textContent:t}),el('p',{textContent:s}))));B.append(b)}}
+
+// ---- Messenger や LINE などの「アプリの中」で開いた人にだけ、最初に1回出す案内（記録が消えやすいため） ----
+const inappName=u=>/FBAN\/Messenger|Orca|MessengerLite/i.test(u)?'Messenger':/Instagram/i.test(u)?'Instagram':/\bLine\//i.test(u)?'LINE':/FBAN|FBAV|FB_IAB|FBIOS/i.test(u)?'FacebookやMessenger':'';
+function inappShow(n){
+ const sf=/iPhone|iPad|Mac/.test(navigator.userAgent)?'Safari':'Chrome',mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.style.cssText=c;if(x)e.textContent=x;return e};
+ const bg=mk('div','position:fixed;inset:0;z-index:20;background:#16233b80;display:flex;align-items:center;justify-content:center;padding:16px');bg.id='inapp';bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.setAttribute('aria-label',sf+'で ひらくのが おすすめ');
+ const b=mk('div','background:#fff;border:3px solid #26304f;box-shadow:4px 4px 0 #26304f55;max-width:340px;width:100%;max-height:100%;overflow:auto;padding:16px;font-size:16px;line-height:1.6');
+ b.append(mk('div','font-size:19px;line-height:1.4;color:#b3262d;margin-bottom:8px',sf+'で ひらくのが おすすめ'),mk('div','',`いまは ${n}の中で ひらいています。このままでも 遊べますが、図鑑や お金の記録が 消えやすくなります。`));
+ const ol=mk('ol','margin:10px 0;padding:8px 8px 8px 30px;background:#d9effb;list-style:decimal');
+ for(const t of['画面のはしの「…」を押す',`「ブラウザで開く」や「${sf}で開く」をえらぶ`,'ひらいたら ブックマークする'])ol.append(mk('li','display:list-item;padding:2px 0;border:0;font-size:16px',t));
+ const btn=(t,c,f)=>{const q=mk('button',`display:block;width:100%;min-height:46px;margin-top:8px;border:2px solid #26304f;background:${c};font-size:16px`,t);q.onclick=f;return q};
+ const cp=btn('リンクをコピー','#fff',async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);cp.textContent='コピーしました'}catch(e){const i=mk('input','width:100%;height:40px;margin-top:8px;font-size:14px');i.readOnly=true;i.value=u;cp.replaceWith(i);i.select()}});
+ b.append(ol,cp,btn('このまま 遊ぶ','#ffd23f',()=>{bg.remove();try{localStorage.setItem('ren-v2-hoiku-inapp','1')}catch(e){}}));bg.append(b);document.body.append(bg)}
+{const n=inappName(navigator.userAgent);let seen=null;try{seen=localStorage.getItem('ren-v2-hoiku-inapp')}catch(e){}if(n&&!seen)inappShow(n)}
