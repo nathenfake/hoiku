@@ -443,10 +443,14 @@ function throwTap(X,Y){const[a,b]=floorAt(X,Y);if(a>8.2&&b<7&&a<18&&b>0)return t
  k.item=null;items=[{art:'oball',txt:'オーボールに むちゅう',x,y,x0:x,y0:y,x1:to[0],y1:to[1],at:mt,wait:mt+1.9,t:mt+160,kids:[],z:0,r:0}];didAdd('g:oball');gmsg='オーボールを ぽーん！';toast('ぽーん！');uiKey='';ui(true)}
 function toggle(n,v,f){return el('button',{className:'tg',role:'switch','aria-checked':String(v),onclick:()=>{f(!v);uiKey='';ui(true)}},n,el('i'))}
 const icon=(k,s=2)=>{const c=k=='oball'?oballArt(0):pix(ART[k]);const z=Math.min(s,34/c.width,30/c.height);return cv(c,c.width*z,c.height*z)};
-function goTime(t){live=false;T=t;snap();uiKey='';ui(true)}
+// 時計の選び方：1日10分／本当の時間
+function setClock(g,t){try{localStorage.setItem('ren-v2-hoiku-clock',g?'game':'live')}catch(e){}game=g;live=!g;speed=1;T=t;day=null;moriDay=-1;nightFade(false);snap();uiKey='';ui(true)}
+const yo=el('div',{id:'yo',style:'position:fixed;inset:0;background:#141a33;opacity:0;pointer-events:none;transition:opacity 2.5s;z-index:2'});document.body.append(yo);
+function nightFade(v){const o=v?'1':'0';if(yo.style.opacity!=o)yo.style.opacity=o}
+function goTime(t){if(live){game=true;day=null;moriDay=-1}live=false;nightFade(false);T=t;snap();uiKey='';ui(true)}
 function ui(force){evNotice();const m=tod(T),d=D(T);$('date').textContent=`${d.getUTCMonth()+1}月${d.getUTCDate()}日(${'日月火水木金土'[d.getUTCDay()]})`;$('clk').textContent=hm(m).padStart(5,'0');$('wx').textContent=WXN[wxNow()]+'　'+day.w.high+'°/'+day.w.low+'°';
  TABS.forEach(([k])=>$('tab-'+k).setAttribute('aria-selected',String(k==tab&&!(mob&&$('p').classList.contains('shut')))));const rt=renText(),dl=diary(m);
- const key=[tab,day.n,tab=='ren'?dl.length+rt[0]+rt[1]+follow+tagOn+renEye(kids[0]):tab=='gift'?gmsg+(wallet().gifts||[]).length:tab=='zukan'?Object.keys(save.found).length+rareNow().length+'t'+takaSum():tab=='news'?day.w.am+day.w.real+moriGot():'x'+speed+live].join('|');
+ const key=[tab,day.n,tab=='ren'?dl.length+rt[0]+rt[1]+follow+tagOn+renEye(kids[0]):tab=='gift'?gmsg+(wallet().gifts||[]).length:tab=='zukan'?Object.keys(save.found).length+rareNow().length+'t'+takaSum():tab=='news'?day.w.am+day.w.real+moriGot():'x'+speed+live+game].join('|');
  if(tab=='time'&&$('sl')&&document.activeElement!=$('sl'))$('sl').value=m;if(key==uiKey||(!force&&document.activeElement?.id=='ci'))return;uiKey=key;const B=$('bd'),st=B.scrollTop;const A=document.activeElement?.id;B.replaceChildren();
  if(tab=='ren'){const k=kids[0];B.append(el('div',{id:'now'},cv(human({...k.o,eye:renEye(k),pose:'stand'}),64,83,7,15,27,37),el('div',{},el('b',{textContent:rt[0]}),el('small',{textContent:rt[1]}))),
    toggle('れんカメラ（追いかける）',follow,v=>{follow=v}),toggle('「れん」の名札',tagOn,v=>{tagOn=v}));
@@ -456,17 +460,17 @@ function ui(force){evNotice();const m=tod(T),d=D(T);$('date').textContent=`${d.g
   const ci=el('input',{id:'ci',maxLength:40,placeholder:'番号','aria-label':'セーブ番号を入れる',autocomplete:'off',style:'width:100%;min-height:44px;border:2px solid #26304f;padding:4px 8px;font-size:16px;text-transform:uppercase'});
   takaPanel(B);
   B.append(el('h2',{textContent:'セーブ'}),el('p',{className:'mu',style:'margin:0 0 6px',textContent:'図鑑は自動で保存される。機種変や、もし消えたときは、この番号を入れると元にもどる。服とコインは「着せ替え」の「保存」から。'}),el('div',{id:'code',style:'font-size:18px;letter-spacing:.06em;text-align:center;background:#d9effb;padding:6px;margin-bottom:8px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text',textContent:saveCode()}),el('div',{style:'display:grid;grid-template-columns:1fr 96px;gap:6px'},ci,el('button',{id:'cb',className:'bt',textContent:'もどす',onclick:()=>{if(loadCode(ci.value)){uiKey='';ui(true);toast('図鑑をもどした！')}else toast('番号がちがうみたい')}})))}
- if(tab=='time'){const g=el('div',{className:'g g4'});[[1,'ふつう'],[10,'10倍'],[60,'60倍'],[300,'300倍']].forEach(([v,n])=>g.append(el('button',{id:'s'+v,textContent:n,'aria-pressed':String(speed==v),onclick:()=>{speed=v;if(v>1)live=false;uiKey='';ui(true)}})));
-  const sl=el('input',{id:'sl',type:'range',min:0,max:1439,value:m,'aria-label':'時刻'});sl.oninput=()=>{live=false;T=day.n*DAY+sl.value*MIN;snap();$('clk').textContent=hm(tod(T)).padStart(5,'0')};
+ if(tab=='time'){const g=el('div',{className:'g g4'});[[1,'ふつう'],[10,'10倍'],[60,'60倍'],[300,'300倍']].forEach(([v,n])=>g.append(el('button',{id:'s'+v,textContent:n,'aria-pressed':String(!game&&speed==v),onclick:()=>{speed=v;if(game||v>1){live=false;game=false;day=null;moriDay=-1;nightFade(false);snap()}uiKey='';ui(true)}})));
+  const sl=el('input',{id:'sl',type:'range',min:0,max:1439,value:m,'aria-label':'時刻'});sl.oninput=()=>{if(live){game=true}live=false;nightFade(false);T=day.n*DAY+sl.value*MIN;snap();$('clk').textContent=hm(tod(T)).padStart(5,'0')};
   const j=el('div',{className:'g g4'});[['登園',538],['給食',700],['おひるね',day.nap+15],['おむかえ',1077]].forEach(q=>j.append(el('button',{textContent:q[0],id:'j'+q[1],onclick:()=>goTime(day.n*DAY+q[1]*MIN)})));if(day.ev)j.append(el('button',{textContent:'行事',id:'jev',onclick:()=>goTime(day.n*DAY+605*MIN)}));if(day.walk&&!day.closed)j.append(el('button',{textContent:'おさんぽ',id:'jw',onclick:()=>goTime(day.n*DAY+(day.walk+1)*MIN)}));
   const mo=el('div',{className:'g g6'});for(let i=1;i<=12;i++)mo.append(el('button',{id:'m'+i,textContent:i+'月','aria-pressed':String(i==day.m),onclick:()=>{const y=D(T).getUTCFullYear();let t=Date.UTC(y,i-1,{12:22,1:12,2:2}[i]||14);while(closed(t))t+=DAY;goTime(t+tod(T)*MIN)}}));
-  B.append(el('button',{id:'nowb',className:'bt'+(live?' on':''),style:'width:100%',textContent:live?'いま、本当の時間':'いまに戻す',onclick:()=>{live=true;speed=1;T=jst();snap();uiKey='';ui(true)}}),el('h2',{textContent:'早送り'}),g,el('h2',{textContent:'時刻'}),sl,j,el('h2',{textContent:'季節（月）'}),mo)}
+  B.append(el('h2',{textContent:'時計'}),el('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:6px'},el('button',{id:'gameb',className:'bt'+(game?' on':''),'aria-pressed':String(game),textContent:'1日10分',onclick:()=>setClock(true,gameMorning(realN()))}),el('button',{id:'nowb',className:'bt'+(live?' on':''),'aria-pressed':String(live),textContent:'本当の時間',onclick:()=>setClock(false,jst())})),el('p',{className:'mu',style:'margin:6px 0 0',textContent:game?'朝から始まり、夜のあとは次の朝へ。':live?'本当の時計と同じ。':'早送りで見ているところ。'}),el('h2',{textContent:'早送り'}),g,el('h2',{textContent:'時刻'}),sl,j,el('h2',{textContent:'季節（月）'}),mo)}
  if(tab=='news'){if(!day.closed){const s=el('div',{id:'sn'});sens.forEach((t,i)=>s.append(el('div',{},cv(human({...t.o,pose:'stand'}),60,87,6,7,28,45),['ひよこ','りす','うさぎ','うさぎ'][i])));B.append(el('h2',{textContent:'きょうの先生'}),s)}
   const q=[['天気',`午前 ${WXN[day.w.am]}、午後 ${WXN[day.w.pm]}`],...(day.closed?[['園',day.closed]]:[['おさんぽ',day.walk?`${hm(day.walk)}〜${hm(day.walkEnd)}`:day.ev?'行事のため お休み':'お部屋あそびに変更'],...(day.walk?[]:[[day.ev?'行事':'あそび',day.play+(day.ev?'　10:00〜':'')]]),['給食',day.menu],['おひるね',`${hm(day.nap)}〜${hm(day.napEnd)}`],['おやつ',`${hm(day.snack)}　${day.snackN}`]]),['外の動物',`${moriGot()}/${moriMax()}匹と なかよし。はじめて押すと${MORIYEN}円`]];const dd=el('dl');q.forEach(r=>dd.append(el('dt',{textContent:r[0]}),el('dd',{textContent:r[1]})));B.append(dd,day.w.real?el('p',{className:'mu'},'天気：',el('a',{href:'https://open-meteo.com/',target:'_blank',rel:'noopener',textContent:'Open-Meteo'}),'（本物の練馬区の予報）'):el('p',{className:'mu',textContent:'天気は季節に合わせたおまかせ。'}),evCal())}
  B.scrollTop=st;if(A&&$(A)&&A!='sl')$(A).focus({preventScroll:true})}
 // 1年の行事。押すとその日の10時へ
 function evCal(){const y=D(T).getUTCFullYear(),g=el('div',{className:'g g3'});for(let i=1;i<=12;i++){const a=evDate(y,i);g.append(el('button',{id:'ev'+i,'aria-pressed':String(!!day.ev&&day.m==i),onclick:()=>goTime(Date.UTC(y,i-1,a)+605*MIN)},el('small',{style:'display:block',textContent:i+'/'+a}),EVENTS[i].s))}
- return el('div',{},el('h2',{textContent:y+'年の行事'}),g,el('p',{className:'mu',textContent:'押すと、その日の行事を見に行ける。「時間」の「いまに戻す」で帰ってくる。'}))}
+ return el('div',{},el('h2',{textContent:y+'年の行事'}),g,el('p',{className:'mu',textContent:'押すと、その日の行事を見に行ける。「時間」の「1日10分」を押すと今日に帰ってくる。'}))}
 const modeName=v=>v?'携帯版モード中':'PCモード中';
 function setMob(v,boot){mob=v;document.body.classList.toggle('mob',v);const b=$('mb');b.setAttribute('aria-pressed',String(v));b.setAttribute('aria-label',`いま ${modeName(v)}（押すと${v?'PCモード':'携帯版モード'}に切りかわる）`);b.title=b.getAttribute('aria-label');b.dataset.m=v?'携帯版':'PC';$('p').classList.toggle('shut',v||innerWidth<=760);$('fold').textContent=$('p').classList.contains('shut')?'▼':'▲';home();follow=v||innerWidth<=760;uiKey='';if(!boot){try{localStorage.setItem('ren-v2-hoiku-view',v?'1':'0')}catch(e){}ui(true);toast('いま '+modeName(v))}}
 $('evn').onclick=()=>{$('p').classList.remove('shut');$('fold').textContent='▲';tab='news';uiKey='';ui(true);$('bd').scrollTop=9999};
@@ -485,8 +489,8 @@ V.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)};V.onkeydown=e=>{const k=
 $('zi').onclick=()=>zoom(1);$('zo').onclick=()=>zoom(-1);$('zh').onclick=()=>{follow=false;uiKey='';home();if(small())S=Math.max(1,Math.floor(innerWidth*devicePixelRatio/540))};
 // ---- run ----
 let lt=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-lt)/1000,2);if(t-lt<30)return;lt=t;
- if(live){const n=jst();if(Math.abs(n-T)>9e4){T=n;snap()}else T=n}else T+=dt*1000*speed;tick(dt);draw();drawWalk();if((uiT+=dt)>.25){uiT=0;ui()}}
-function start(s){size();setMob(mob,true);if(s?.tab)tab=s.tab;if(s&&s.live===false){live=false;T=s.T;speed=s.speed||1}snap();ui(true);requestAnimationFrame(frame)}
+ if(live){const n=jst();if(Math.abs(n-T)>9e4){T=n;snap()}else T=n}else if(game)gameStep(dt);else T+=dt*1000*speed;tick(dt);draw();drawWalk();if((uiT+=dt)>.25){uiT=0;ui()}}
+function start(s){size();setMob(mob,true);if(s?.tab)tab=s.tab;if(s&&s.live===false){T=s.T;speed=s.speed||1;game=s.game!==false&&speed==1}else{let c;try{c=localStorage.getItem('ren-v2-hoiku-clock')}catch(e){}if(c=='live'||s?.live){live=true;game=false;T=jst()}else T=gameMorning(realN())}snap();ui(true);requestAnimationFrame(frame)}
 // ---- 本物の天気（Open-Meteo）。取れないときは、おまかせ天気のまま ----
 const WXURL='https://api.open-meteo.com/v1/forecast?latitude=35.74&longitude=139.66&hourly=weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia/Tokyo';
 const wxKind=c=>c<=2?'sunny':c<=48?'cloudy':(c>=71&&c<=77)||c==85||c==86?'snow':'rain';
@@ -496,7 +500,7 @@ function wxPut(o){Object.assign(WXD,o);const a=wxDay(T),b=day?.w;if(b&&['am','pm
 let wxAt=0;try{const c=JSON.parse(localStorage.getItem('ren-v2-wx')||'null');if(c&&Date.now()-c.t<864e5){Object.assign(WXD,c.d);wxAt=c.t}}catch(e){}
 async function wxLoad(){if(Date.now()-wxAt<108e5)return;try{const r=await fetch(WXURL);if(!r.ok)return;const o=wxParse(await r.json());if(!Object.keys(o).length)return;wxAt=Date.now();try{localStorage.setItem('ren-v2-wx',JSON.stringify({t:wxAt,d:o}))}catch(e){}wxPut(o)}catch(e){}}
 setTimeout(wxLoad,0);setInterval(wxLoad,18e5);
-window.claude?.hot?.snapshot?.(()=>({tab,live,T,speed}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+window.claude?.hot?.snapshot?.(()=>({tab,live,T,speed,game}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 document.fonts?.load('14px DotGothic16','れん').catch(()=>{});
 (async()=>{const db=await window.claude?.use?.('db');if(!db)return;
  try{const s=await db.doc('save/v2').get();if(s.exists){const v=s.data();const a=save.found,b=v.found&&typeof v.found=='object'?v.found:{};save={...save,caught:[...new Set([...(v.caught||[]),...(save.caught||[])])].slice(-256),eye:0,found:{...a,...b}}}if(!s.metadata?.fromCache)dbh=db;uiKey=''}catch(e){}

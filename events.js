@@ -34,7 +34,7 @@ function evTick(d,ph,m){
   const q=v.trail[0];if(!q||Math.hypot(q[0]-v.x,q[1]-v.y)>.12){v.trail.unshift([v.x,v.y]);v.trail.length=Math.min(v.trail.length,60)}}
  if(v.path.length)return;
  if(v.out){evv=null;for(const k of kids)if(k.ph=='play'&&!k.item&&!k.path.length)k.txt=k.ren?day.ev.ren:day.ev.kid;return}
- if(!v.here){v.here=v.room;v.until=mt+22;v.at=mt;v.cheer=0}
+ if(!v.here){v.here=v.room;v.until=mt+(game?14:22);v.at=mt;v.cheer=0}
  if(mt>(v.cheer||0)){v.cheer=mt+7;for(const k of kids)if(k.room==v.here&&k.st=='in'&&k.ph=='play'&&!k.item&&!k.path.length){k.txt=day.ev.near;k.laugh=mt+4;if(Math.random()<.5)sayFx(k,['heart','note','bang'][Math.random()*3|0],2);
    if(['oni','shishi'].includes(day.ev.v)&&!k.ren&&k.age<2&&Math.random()<.12)k.cry=mt+4}}
  if(mt>v.until){for(const k of kids)if(k.room==v.here&&k.ph=='play'&&!k.item&&!k.path.length)k.txt=k.ren?day.ev.ren:day.ev.kid;v.room={A:'B',B:'C',C:'A'}[v.room];evGo(EVSTOP[v.room])}}
@@ -99,7 +99,7 @@ const moriKind=i=>{const w=wxNow(),W=MORIW[w]||[],K=w=='rain'||w=='snow'?(day.ev
 const MTREE=[...TREES,...FTREES].map(t=>P(t[0],t[1]));
 // 木の葉のうしろと、木の影に体が重なる所には行かない
 const moriOK=(x,y)=>{if(!((x<-3.6&&x>-11&&y>-5&&y<20)||(y<-3.6&&y>-7.5&&x>-5&&x<17)||(y>16.5&&y<23&&x>-6&&x<16.5)))return false;const[a,b]=P(x,y);return!MTREE.some(p=>{const u=Math.abs(p[0]-a),v=b-p[1];return u<30&&v>-56&&v<=-14||u<39&&v>-14&&v<34})};
-let mori=[],moriDay=-1,moriWx='';const moriKey=i=>day.n+':mori:'+i,moriGot=()=>(save.caught||[]).filter(k=>k.startsWith(day.n+':mori:')).length;
+let mori=[],moriDay=-1,moriWx='';const moriN=()=>game?realN():day.n,moriKey=i=>moriN()+':mori:'+i,moriGot=()=>(save.caught||[]).filter(k=>k.startsWith(moriN()+':mori:')).length;
 const moriOn=()=>{const m=tod(T);return m>=360&&m<1080};
 const moriSafe=()=>{for(let y=16.6;y<23;y+=.3)for(let x=-5;x<16;x+=.3)if(moriOK(x,y))return[x,y];return[-7,7]};
 function moriSpot(x,y,far){for(let n=0;n<80;n++){const a=x==null?-11+Math.random()*28:x+rnd(-far,far),b=x==null?-7.5+Math.random()*28.5:y+rnd(-far,far);if(!moriOK(a,b))continue;if(x!=null&&!Array.from({length:39},(_,i)=>(i+1)/40).every(u=>moriOK(x+(a-x)*u,y+(b-y)*u)))continue;return[a,b]}return x==null?moriSafe():[x,y]}
@@ -246,8 +246,8 @@ for(const q of TAKA)ART[q[0]]=q[4].split('/');
 const takaS=()=>{const o=save.taka&&typeof save.taka=='object'?save.taka:{};return{n:o.n,s:Array.isArray(o.s)?o.s:[],inv:o.inv&&typeof o.inv=='object'?o.inv:{},last:Array.isArray(o.last)?o.last.filter(a=>TAKA.some(q=>q[0]==a)):[]}};
 const takaNum=a=>Math.max(0,+takaS().inv[a]||0),takaSum=()=>TAKA.reduce((n,q)=>n+takaNum(q[0]),0);
 let takaFly=null,takaPos=null;
-// 2分ごとに1つ。4回に3回は何か落ちている。めずらしい物は出にくい
-function takaNow(m){if(!day.walk||m<day.walk||m>=day.walkEnd)return null;const i=Math.floor((m-day.walk)/2);if(hash(day.n,i,61)>.75)return null;const t=takaS();if(t.n===day.n&&t.s.includes(i))return null;
+// 2分ごとに1つ（1日10分のときは約12秒ごと）。4回に3回は何か落ちている。めずらしい物は出にくい
+function takaNow(m){if(!day.walk||m<day.walk||m>=day.walkEnd)return null;const i=Math.floor((m-day.walk)/(game?10:2));if(hash(day.n,i,61)>.75)return null;const t=takaS();if(t.n===day.n&&t.s.includes(i))return null;
  const S1={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[seasonOf(day.m)],L=TAKA.filter(q=>q[2]==S1||q[2]=='いつも');let r=hash(day.n,i,62)*L.reduce((n,q)=>n+q[3],0);for(const q of L)if((r-=q[3])<0)return{i,q};return{i,q:L[0]}}
 function takaWalk(g,sc,park,m,ren){takaPos=null;const now=performance.now(),k=takaNow(m);
  if(k){const h=hash(day.n,k.i,63),x=park?36+h*228:mod(h*360-sc,360)-30,y=park?139:126,c=pix(ART[k.q[0]]),b=still?0:Math.round(Math.abs(Math.sin(mt*3))*2);g.fillStyle='rgba(40,30,60,.28)';g.fillRect(Math.round(x)-8,y-1,16,2);g.imageSmoothingEnabled=false;g.drawImage(c,Math.round(x)-c.width,y-c.height*2-b,c.width*2,c.height*2);
@@ -269,7 +269,8 @@ const NEO={first:11,every:32,wait:3,step:.55,see:2.1}; // はじめ(分)・間(�
 // 道は2つ。どちらも棚の前→トンネルの前→プールのよこ→先生のいすの方。10分以上ころがってから先生の目にとまる
 const NEOWAY=[[[1.15,2.5],[1.2,1.42],[3.4,1.42],[4.3,1.45],[4.7,2.35],[7,2.35],[4.7,2.35],[4.7,4.15],[3.2,4.18]],[[1.15,2.5],[1.2,1.42],[3.4,1.42],[4.3,1.45],[4.7,2.35],[4.7,3.1],[4.7,2.35],[7,2.35],[4.7,2.35],[4.7,4.15],[3.2,4.18]]];
 let neo=null;
-const neoStarts=()=>[0,1,2].map(i=>day.nap+Math.max(0,kids[0].napOff)+NEO.first+i*NEO.every+hash(day.n,i,71)*8).filter(t=>t<day.napEnd-18);
+// 1日10分のときは、3日に2日くらい、1回だけ。約3分ころがる
+const neoStarts=()=>game?(hash(day.n,0,72)<.67?[day.nap+Math.max(0,kids[0].napOff)+8]:[]):[0,1,2].map(i=>day.nap+Math.max(0,kids[0].napOff)+NEO.first+i*NEO.every+hash(day.n,i,71)*8).filter(t=>t<day.napEnd-18);
 function neoReset(){neo=null;neoDone='';bedBlk=null;neoBox.hidden=true;neoBox.style.display='none';for(const s of sens)if(s.tuck){s.tuck=0;s.busy=0;s.ph=null;s.until=0}}
 const neoAt=(W,l)=>{for(let i=1;i<W.length;i++){const[a,b]=W[i-1],[c,e]=W[i],n=Math.hypot(c-a,e-b);if(l<=n||i==W.length-1){const u=Math.min(1,l/n);return[a+(c-a)*u,b+(e-b)*u]}l-=n}};
 const neoLen=W=>W.slice(1).reduce((n,p,i)=>n+Math.hypot(p[0]-W[i][0],p[1]-W[i][1]),0);
@@ -281,8 +282,8 @@ function neoCall(see){const k=kids[0],s=see||sens.filter(s=>s.st=='in'&&!s.busy)
  neoClose();neo.st='notice';neo.s=s;neo.at=mt;neo.back=[s.x,s.y];s.busy=1;s.tuck=1;s.pose2=0;s.txt='あっ、れんくん！';return true}
 function neoCome(){const k=kids[0],s=neo.s,[X,Y,D]=k.x<4.5&&k.y<2?[Math.max(1.75,k.x-.8),1.25,1]:k.x>5.4?[k.x-.8,2.35,1]:k.y<2.8?[k.x+.8,2.35,-1]:k.x>4.6&&k.y<3.7?[4.7,4.15,-1]:[k.x-.8,4.2,1];neo.low=k.y>2.8;neo.st='call';s.txt='あらあら、れんくん！';
  neoGo(s,X,Y,()=>{s.dir=D;s.pose='hold';s.txt='よいしょ、おふとんに もどろうね';if(neo){neo.st='lift';neo.at=mt}})}
-function neoTick(d,ph,m){const k=kids[0];if(ph!='nap'||k.st!='in'||k.pose!='sleep'){if(neo)neoReset();return}
- if(!neo){if(sens.some(s=>s.tuck))return;const t=neoStarts().find(t=>m>=t&&m<t+1.5&&neoDone!=day.n+':'+Math.round(t*10));if(t==null)return;neoDone=day.n+':'+Math.round(t*10);const way=(neoStarts().indexOf(t)+day.n)%2;if(dream?.k===k)dream=null;neo={st:'roll',way,t0:m,next:m,l:0,l0:0,at:mt-9,turn:0};k.txt='ねぞうが すごくて、ころころ…'}
+function neoTick(d,ph,m0){const k=kids[0],m=game?mt/12:m0;if(ph!='nap'||k.st!='in'||k.pose!='sleep'){if(neo)neoReset();return}
+ if(!neo){if(sens.some(s=>s.tuck))return;const t=neoStarts().find(t=>m0>=t&&m0<t+(game?25:1.5)&&neoDone!=day.n+':'+Math.round(t*10));if(t==null)return;neoDone=day.n+':'+Math.round(t*10);const way=(neoStarts().indexOf(t)+day.n)%2;if(dream?.k===k)dream=null;neo={st:'roll',way,t0:m,next:m,l:0,l0:0,at:mt-9,turn:0};k.txt='ねぞうが すごくて、ころころ…'}
  const b=seat(k,beds),W=NEOWAY[neo.way],LEN=neoLen(W);
  if(neo.st=='roll'){if(m>=neo.next&&neo.l<LEN){neo.l0=neo.l;neo.l=Math.min(LEN,neo.l+NEO.step);neo.at=mt;neo.turn++;neo.next=m+.4+Math.random()*.3}
   const u=Math.min(1,(mt-neo.at)/1.2),w=u*u*(3-2*u);[k.x,k.y]=neoAt(W,neo.l0+(neo.l-neo.l0)*w);if(neo.l>=LEN)neo.end??=m;
