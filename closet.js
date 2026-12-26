@@ -163,8 +163,8 @@ function openShop(mode='wear'){
  const prize=[30,50,100,300,1000][j];
  w.plays++;w.coins+=prize;const won=j==1||j==2?winGift(PRIZE):j>2?winGift(SPECIAL):null;keep();rolling=true;b.disabled=true;
  const box=body.querySelector('.reels');let count=0;
- const timer=setInterval(()=>{box.textContent=Array.from({length:3},()=>['🍒','🍋','⭐','7'][Math.random()*4|0]).join(' ');
- if(++count>=12){clearInterval(timer);rolling=false;reels=['🍒 🍋 ⭐','🍒 🍒 🍒','🍋 🍋 🍋','⭐ ⭐ ⭐','7 7 7'][j];lastWin='＋'+prize+'円！'+(won?'　'+won[1]+' をもらった！':'');lastGift=won?won[0]:'';uiKey='';if(d.open&&d.querySelector('.reels'))openShop('spin')}},80)
+ const timer=setInterval(()=>{snd('reel');box.textContent=Array.from({length:3},()=>['🍒','🍋','⭐','7'][Math.random()*4|0]).join(' ');
+ if(++count>=12){clearInterval(timer);rolling=false;snd(j?j>2?'win2':'win1':'win0');reels=['🍒 🍋 ⭐','🍒 🍒 🍒','🍋 🍋 🍋','⭐ ⭐ ⭐','7 7 7'][j];lastWin='＋'+prize+'円！'+(won?'　'+won[1]+' をもらった！':'');lastGift=won?won[0]:'';uiKey='';if(d.open&&d.querySelector('.reels'))openShop('spin')}},80)
  },true);b.disabled=rolling||w.plays>=3;body.append(b);
  const odds=document.createElement('p');odds.textContent='参加賞 30円（40%）　🍒 50円（30%）　🍋 100円（20%）　⭐ 300円（8%）　777 1,000円（2%）';const gp=document.createElement('p');gp.textContent='🍒か🍋がそろうと、差し入れの景品も1つもらえる。⭐か777なら、とくべつな景品。まだ持っていない物だけが出る（いま '+(w.gifts||[]).length+'/'+(PRIZE.length+SPECIAL.length)+' 個）';body.append(gp);body.append(odds);return
  }
@@ -173,7 +173,7 @@ function openShop(mode='wear'){
  const c=human({...kids[0].o,eye:save.eye,pose:crawling?'crawl':'stand',outfit:eq});
  const preview=cv(c,128,160,0,5,40,50);preview.style.imageRendering='pixelated';
  const info=document.createElement('div');info.innerHTML='<strong>'+label(part,chosen)+'</strong><p>'+(chosen<0?'標準':ranks[grade(chosen)])+'　'+(own?'所持済み':price+' 円')+'</p>';
- const buy=btn(w.eq[part]===chosen?'着用中':own?'着せる':w.coins<price?'お金が足りない':'購入して着せる',()=>{if(!own){if(w.coins<price)return;w.owned.push(id);w.coins-=price}w.eq=eq;keep();uiKey='';openShop()},true);
+ const buy=btn(w.eq[part]===chosen?'着用中':own?'着せる':w.coins<price?'お金が足りない':'購入して着せる',()=>{if(!own){if(w.coins<price)return;w.owned.push(id);w.coins-=price}snd(own?'on':'buy');w.eq=eq;keep();uiKey='';openShop()},true);
  buy.disabled=w.eq[part]===chosen||!own&&w.coins<price;
  info.append(buy,btn(crawling?'立ち姿':'ハイハイ',()=>{crawling=!crawling;openShop()}));band.append(preview,info);body.append(band);
  parts.forEach((n,j)=>body.append(btn(n,()=>{part=j;chosen=w.eq[j];pageNo=0;openShop()},part==j)));

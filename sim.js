@@ -195,7 +195,7 @@ function placeKid(k,ph,snap){ // choose what to do now
  if(ph=='play'&&day.playP!='run'){const s=day.ev||CRAFT.test(day.play)?seat(k,CSEAT):seat(k,FLOOR);return set(s[0],s[1],k.ren||k.age==0?'sit':day.playP,day.ev?(k.ren?day.ev.ren:day.ev.kid):k.ren?(CRAFT.test(day.play)?day.play+'を となりで見てる':'座ってみんなとあそんでる'):day.play+(CRAFT.test(day.play)?'のまっさいちゅう':'であそんでる'),999)}
  if(ph=='play'&&game&&k.room=='A'){const p=seat(k,FLOOR);return set(p[0],p[1],'sit','お部屋で からだを ゆらゆら',999)} // かけっこの日も、給食に間に合うように自分の部屋で
  if(ph=='play'){if(k.ren)return set(9.7,9.5,'sit','座ってみんなとあそんでる',60);const r=k.id,x=9.7+(r%5)*1.25+rnd(-.2,.2);return set(x,offTable(x,9.5+(r/5|0)*.85+rnd(-.2,.2)),day.playP=='run'?'run':k.age==0?'sit':day.playP,day.play+'であそんでる',day.playP=='run'?14:60)}
- if(ph=='lunch'||ph=='snack'){const s=seat(k,seats);return set(s[0],s[1],'eat',ph=='lunch'?'給食をもぐもぐ':'おやつの'+day.snackN+'をもぐもぐ',999)}
+ if(ph=='lunch'||ph=='snack'){const s=seat(k,ph=='lunch'?CSEAT:seats);return set(s[0],s[1],'eat',ph=='lunch'?'給食をもぐもぐ':'おやつの'+day.snackN+'をもぐもぐ',999)}
  if(ph=='nap'){const s=seat(k,beds);return set(s[0]+.55,s[1]+1,'sleep','すやすやおひるね中',999)}
  if(k.ren){
   if(!snap && !homeTime(k) && (k.renSpot===0 || (k.rooms?.length===0 && mt>=(k.shelfAt||0)))){
@@ -267,7 +267,7 @@ function senTick(s,ph,m){if(s.st!='in'||s.busy)return;if(s.pose2&&mt>s.pose2){s.
  if(ph=='play'&&day.playP!='run'){const p=(day.ev||CRAFT.test(day.play)?CLEAD:LEAD)[s.id][Math.random()*3|0];return set(p[0],p[1],Math.random()<.5?'cheer':'stand',day.play+'をリード中',rnd(12,25))}
  if(ph=='play')return set(rnd(9.4,14.6),rnd(9.3,11.1),Math.random()<.5?'cheer':'stand',day.play+'をリード中',rnd(8,20));
  if(ph=='walk')return set([8.8,12,14,4][hash(s.id,Math.floor(mt/20))*4|0]+rnd(0,.5),[11.9,10.5,11,11][s.id%4],Math.random()<.5?'phone':'wipe','おるすばん。おかたづけ中',rnd(10,20));
- if(ph=='lunch'||ph=='snack'){const p=[[4.6,3.9],[4.9,12.2],[12.7,12.8],[15.6,12.9]][s.id];return set(p[0],p[1],'stand',ph=='lunch'?'あーん、のお手伝い':'おやつをくばってる',rnd(20,40))}
+ if(ph=='lunch'||ph=='snack'){const p=(ph=='lunch'?[[4.9,2.6],[5.3,10.9],[16,10.8],[11.9,10.6]]:[[4.6,3.9],[4.9,12.2],[12.7,12.8],[15.6,12.9]])[s.id];return set(p[0],p[1],'stand',ph=='lunch'?'あーん、のお手伝い':'おやつをくばってる',rnd(20,40))}
  if(ph=='nap'){const q=+key[3],b=BREAKS[q];const p=q==1?NAPD:NAPC[s.id];return set(p[0],p[1],b[0],b[1],999)}
  if(ph=='end'){return set(16.8,9,'stand','おつかれさまでした',999)}
  const cls=kids.filter(k=>k.st=='in'&&k.room==['A','B','C','C'][s.id]);const all=cls.length?cls:kids.filter(k=>k.st=='in');

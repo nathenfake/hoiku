@@ -56,13 +56,14 @@ body:not(.mob) #p{max-width:calc(100vw - 28px)}
 @media(max-width:400px){body:not(.mob) #scn{font-size:26px}.mob #hd{padding:6px}.mob .nv{width:26px}}@media(max-width:350px){.mob #scn{font-size:17px}.mob #hd .r{gap:4px}}
 @media(min-width:761px){.mob #hd,.mob #tabs,.mob #bd{left:50%;right:auto;width:460px;margin-left:-230px;border-left:3px solid var(--line)!important;border-right:3px solid var(--line)!important}}
 #z #zh{width:auto;padding:0 12px;font-size:14px}
+@media(max-width:374px){.mob #z button{width:34px}.mob #sndB svg{width:24px}.mob #z #zh,.mob #z #closetBtn{padding:0 6px}}
 #evn{left:14px;bottom:76px;padding:5px 9px;font-size:13px;line-height:1.35;text-align:left;border-width:2px;box-shadow:2px 2px 0 rgba(38,48,79,.28)}#evn b{font-weight:400;color:var(--red)}#evn[hidden]{display:none}.mob #evn{left:auto;right:8px;bottom:67px;min-height:44px}.mob #evn span{display:block}.mob:has(#p:not(.shut)) #evn{display:none}@media(max-width:760px){body:not(.mob):has(#w.on) #evn{display:none}}
 </style>
 <section id="w" class="card" aria-label="おさんぽディスプレイ"><header><span id="wt">おさんぽ中</span><button id="wf" aria-label="おさんぽ画面をたたむ・ひらく">－</button></header><canvas id="wv" width="300" height="140"></canvas><div id="wc"></div></section>
 <div id="z" class="card"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">－</button><button id="zh">全体</button><button id="closetBtn" onclick="showWardrobe()">着せ替え</button></div>
 <button id="evn" class="card" hidden></button>
 <div id="toast" class="card" role="status"></div>
-<script src="sprites.js?v=20261226k"></script><script src="world.js?v=20261226k"></script><script src="sim.js?v=20261226k"></script><script src="gameday.js?v=20261226k"></script><style>
+<script src="sprites.js?v=20261226l"></script><script src="world.js?v=20261226l"></script><script src="sim.js?v=20261226l"></script><script src="gameday.js?v=20261226l"></script><style>
 #z #closetBtn{width:auto;padding:0 9px;background:#ffe27e;font-size:14px}
 #shop{padding:0;width:min(480px,96vw);max-height:94dvh;color:#26304f;border:3px solid;background:#fffaf0;font-size:14px}
 #shop::backdrop{background:#16233b80}
@@ -76,7 +77,7 @@ body:not(.mob) #p{max-width:calc(100vw - 28px)}
 .shopgrid canvas{display:block;width:min(72px,100%);height:auto;image-rendering:pixelated;margin:0 auto 3px;background:#f3f4fa}
 .shopgrid small{display:block;font-size:11px;font-weight:bold;margin-top:4px}
 .reels{background:white;border:6px solid #e55253;box-shadow:0 0 0 3px #26304f inset;font-size:42px;padding:20px;margin:16px}
-</style><dialog id="shop"></dialog><script src="closet.js?v=20261226k"></script><script src="family.js?v=20261226k"></script><script src="events.js?v=20261226k"></script><script src="street.js?v=20261226k"></script><script src="walkart.js?v=20261226k"></script><script src="walk.js?v=20261226k"></script><script src="teachers.js?v=20261226k"></script><script src="typhoon.js?v=20261226k"></script><script src="rarecar.js?v=20261226k"></script><script src="rarebeast.js?v=20261226k"></script><script src="howto.js?v=20261226k"></script><script src="main.js?v=20261226k"></script>
+</style><dialog id="shop"></dialog><script src="closet.js?v=20261226l"></script><script src="family.js?v=20261226l"></script><script src="events.js?v=20261226l"></script><script src="street.js?v=20261226l"></script><script src="walkart.js?v=20261226l"></script><script src="walk.js?v=20261226l"></script><script src="teachers.js?v=20261226l"></script><script src="typhoon.js?v=20261226l"></script><script src="rarecar.js?v=20261226l"></script><script src="rarebeast.js?v=20261226l"></script><script src="howto.js?v=20261226l"></script><script src="sound.js?v=20261226l"></script><script src="main.js?v=20261226l"></script>
 </script></body></html>
 
 
