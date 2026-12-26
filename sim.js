@@ -1,6 +1,6 @@
 // ---- calendar ----
 const DAY=864e5,MIN=6e4;const jst=()=>Date.now()+9*36e5;
-let T=jst(),live=true,speed=1;
+let T=jst(),live=false,speed=1,game=true; // game＝1日10分。live＝本当の時計と同じ
 const D=t=>new Date(t);const dnum=t=>Math.floor(t/DAY);const tod=t=>(t-dnum(t)*DAY)/MIN;
 const ymd=t=>D(t).toISOString().slice(0,10);const hm=m=>`${m/60|0}:${String(Math.floor(m%60)).padStart(2,'0')}`;
 function holiday(t){const base=t=>{const d=D(t),y=d.getUTCFullYear(),m=d.getUTCMonth()+1,a=d.getUTCDate(),w=d.getUTCDay(),nth=w==1?Math.ceil(a/7):0;
@@ -66,11 +66,26 @@ function makeDay(t){const n=dnum(t),d=D(t),m=d.getUTCMonth()+1,a=d.getUTCDate(),
  {const o=pickN(kids.length,kids.length,n*31+5).map(i=>kids[i]);let c=kids.filter(k=>k.par.car=='stroller').length;for(const k of o)if(c<5&&k.par.car!='stroller'){k.par.car=k.par2.car='stroller';c++}
   o.filter(k=>k.par.car=='stroller').slice(0,3).forEach((k,j)=>{k.park=j})}
  sens=pickN(10,4,n*3+1).map((q,i)=>({id:i,kind:'sen',who:q,o:{...TEACH[q],sleeve:summer?0:1,...(day.xmas?{hat:'santa'}:{}),...evHat(ev,i)},st:'away',x:17,y:9,dir:1,path:[],until:0,pose:'stand',f:0,z:0}));
- visits=[];items=[];fx=[];makeRares()}
+ if(game)gameVisits(n);visits=[];items=[];fx=[];makeRares()}
 // ---- phases ----
 function phase(m){if(day.closed||m<465||m>=1095)return'closed';if(m<570)return'free';if(m<590)return'meet';
  if(day.walk){if(m>=day.walk&&m<day.walkEnd)return'walk';if(m<day.walk||m<690)return'free'}else{if(m<600)return'free';if(m<670)return'play';if(m<690)return'free'}
  if(m<735)return'lunch';if(m<day.nap-3)return'free';if(m<day.napEnd+3)return'nap';if(m<day.snack)return'free';if(m<day.snack+25)return'snack';if(m<1092)return'free';return'end'}
+// ---- 1日10分の時計 ----
+// 朝7:58に始まり、閉園のあと短い夜を見せて、次の開園日の朝へ。場面ごとに「何秒で見せるか」を決め、残りの時間で合わせる（お迎えの待ちを入れて約10分）
+const G0=478,G1=1180,GSEC=570,realN=()=>dnum(jst());
+function gamePlan(){const L=[[G0,545,50],[570,590,16],day.walk?[day.walk,day.walkEnd,70]:[600,670,day.ev?100:65],[690,735,55],[day.nap,day.napEnd,85],[day.snack,day.snack+25,35],[day.snack+25,1095,160],[1095,G1,25]];
+ const min=G1-G0-L.reduce((n,q)=>n+q[1]-q[0],0),sec=GSEC-L.reduce((n,q)=>n+q[2],0);return{L,rest:min/sec}}
+// いま1秒で何分進めるか
+function gameRate(m){if(day.closed)return 1.7;const p=day.plan||=gamePlan();
+ if(neo)return m>day.napEnd-14?0:50/180; // れんくんが転がっている間は、ゆっくり
+ if(m>=1089&&m<1092&&(visits.length||kids.some(k=>k.st=='in'))&&(day.holdT=(day.holdT||0)+1)<4000)return 0; // 全員のお迎えが終わるまで閉めない
+ const q=p.L.find(q=>m>=q[0]&&m<q[1]);return q?(q[1]-q[0])/q[2]:p.rest}
+const openDay=n=>{for(let i=0;i<60&&closed(n*DAY);i++)n++;return n};
+const gameMorning=n=>openDay(n)*DAY+G0*MIN;
+// 送り迎え：朝はれんくんと3人だけが後から来る。夕方は順番に帰り、れんくんが最後
+function gameVisits(n){const o=pickN(14,14,n*41+3).map(i=>kids[i+1]);o.forEach((k,i)=>{k.arr=i<3?482+i*17:470;k.dep=day.snack+28+i*(1062-day.snack-28)/13})}
+function gameStep(dt){const m=tod(T);T+=dt*gameRate(m)*MIN;const e=tod(T);nightFade(e>=G1-9&&m<G1);if(dnum(T)==day.n&&m<G1&&e>=G1){T=gameMorning(day.n+1);snap();nightFade(false);const d=D(T);toast(`おはよう！ ${d.getUTCMonth()+1}月${d.getUTCDate()}日の 朝`)}}
 // ---- grid path ----
 const cell=v=>Math.floor(v*2);// ひよこ組のボールプール。遊ぶ子だけが入り、ほかの人はよけて歩く
 const poolAt=(i,j)=>i>=10&&i<15&&j>=6&&j<11;
@@ -151,15 +166,24 @@ const LEAD=[[[4.7,3.6],[1.2,3.1],[4.7,4.7]],[[4.9,12.6],[3.4,10.9],[4.8,11.1]],[
 const DESK={A:[2,3.4],B:[2.4,11.6],C:[13.1,11.7]},AROUND=[[.2,-.35],[1.1,-.35],[2,-.35],[-.4,.55],[0,1.35]];
 const CSEAT=Object.fromEntries(Object.entries(DESK).map(([r,[x,y]])=>[r,AROUND.map(([a,b])=>[x+a,y+b])]));
 const CLEAD=[[[4.7,3.8],[1.2,3.1],[4.8,4.7]],[[5.1,12],[1.6,11.1],[5.1,12.9]],[[12.1,11.2],[12,10.4],[11.9,12.2]],[[15.8,12.2],[15.9,12.9],[16.2,11.4]]];
+// 混みすぎないように散らばる。いないいないハウスの前は通り道なので、家で遊ぶ子のほかは2人まで
+const doorway=(x,y)=>x>5.2&&x<7.6&&y>8.8&&y<12.3;
+const others=me=>[...kids,...sens].filter(o=>o!==me&&o.st=='in');
+const roomN=(r,me)=>kids.filter(o=>o!==me&&o.st=='in'&&(([x,y])=>roomOf(cell(x),cell(y))==r)(goal(o))).length;
+const packed=(x,y,me)=>{const g=others(me).map(goal);let n=0;for(const[a,b]of g){const l=Math.hypot(a-x,b-y);n+=l<.75?4:l<1.2?1.5:0}if(doorway(x,y)&&g.filter(q=>doorway(...q)).length>=2)n+=6;return n};
+const least=(L,f)=>{const c=L.map(f),m=Math.min(...c),B=L.filter((_,i)=>c[i]<=m+.01);return B[Math.random()*B.length|0]};
+// 1日10分のとき、給食・おひるね・おやつの前は、ひよこ組は自分の部屋で遊ぶ（ハイハイだと遠くから間に合わない）
+const homeTime=k=>{const m=tod(T);return game&&k.room=='A'&&((m>=650&&m<690)||(m>=735&&m<day.nap)||(m>=day.napEnd-10&&m<day.snack))};
 function placeKid(k,ph,snap){ // choose what to do now
  const set=(x,y,pose,txt,dur,face)=>{k.txt=txt;k.goal=pose;if(snap){k.x=x;k.y=y;k.path=[];k.pose=pose;k.z=0}else go(k,x,y,()=>{k.pose=pose;k.u=0;if(ph=='free')k.until=mt+dur;if(pose=='support'){k.dir=k.sDir||1;k.until=mt+.9+rnd(10,30)}});k.until=!snap&&ph=='free'&&k.path.length?Infinity:mt+dur;k.face=face;k.ph=ph};
  if(ph=='meet'){const p=seat(k,FLOOR);return set(p[0],p[1],'sit','あさの会。みんなでおうた',999)}
  if(ph=='play'&&day.playP!='run'){const s=day.ev||CRAFT.test(day.play)?seat(k,CSEAT):seat(k,FLOOR);return set(s[0],s[1],k.ren||k.age==0?'sit':day.playP,day.ev?(k.ren?day.ev.ren:day.ev.kid):k.ren?(CRAFT.test(day.play)?day.play+'を となりで見てる':'座ってみんなとあそんでる'):day.play+(CRAFT.test(day.play)?'のまっさいちゅう':'であそんでる'),999)}
+ if(ph=='play'&&game&&k.room=='A'){const p=seat(k,FLOOR);return set(p[0],p[1],'sit','お部屋で からだを ゆらゆら',999)} // かけっこの日も、給食に間に合うように自分の部屋で
  if(ph=='play'){if(k.ren)return set(9.7,9.5,'sit','座ってみんなとあそんでる',60);const r=k.id,x=9.7+(r%5)*1.25+rnd(-.2,.2);return set(x,offTable(x,9.5+(r/5|0)*.85+rnd(-.2,.2)),day.playP=='run'?'run':k.age==0?'sit':day.playP,day.play+'であそんでる',day.playP=='run'?14:60)}
  if(ph=='lunch'||ph=='snack'){const s=seat(k,seats);return set(s[0],s[1],'eat',ph=='lunch'?'給食をもぐもぐ':'おやつの'+day.snackN+'をもぐもぐ',999)}
  if(ph=='nap'){const s=seat(k,beds);return set(s[0]+.55,s[1]+1,'sleep','すやすやおひるね中',999)}
  if(k.ren){
-  if(!snap && (k.renSpot===0 || (k.rooms?.length===0 && mt>=(k.shelfAt||0)))){
+  if(!snap && !homeTime(k) && (k.renSpot===0 || (k.rooms?.length===0 && mt>=(k.shelfAt||0)))){
    const idx=k.nextSupport??0;
    const [px,py,name,low,x0,x1,ax,behind,sd]=supportPlaces[idx],left=Math.random()<.5,at=left?x0+.05:x1-.05,x=ax=='x'?at:px,y=ax=='x'?py:at;k.cAx=ax;k.behind=behind;k.sDir=sd;
    k.span=[x0,x1];k.cDir=left?1:-1;k.cT=0;k.cPause=0;k.cLeft=rnd(2.4,4.8);k.side=0;
@@ -177,11 +201,11 @@ function placeKid(k,ph,snap){ // choose what to do now
   for(let n=k.rooms.length-1;n>0;n--){const j=Math.floor(Math.random()*(n+1));[k.rooms[n],k.rooms[j]]=[k.rooms[j],k.rooms[n]]}
   if(k.rooms[k.rooms.length-1]===k.lastRoom)k.rooms.reverse()
  }
- let room=k.rooms.pop();if(room=='Y'&&!canYard(k))room='C';k.lastRoom=room;
+ let room=k.rooms.pop();if(homeTime(k))room='A';if(room=='Y'&&!canYard(k))room='C';if(!k.ren&&!snap&&room!='Y'&&roomN(room,k)>=5)room=least(['A','B','C'],r=>roomN(r,k));k.lastRoom=room;
  const options=SP.filter(s=>s[2]===room&&inMon(s[5],day.m)&&(!(k.ren||k.age===0)||!['run','slide','stand','cheer'].includes(s[3])));
  const vacant=options.filter(s=>k.sp!==s&&!kids.some(o=>o!==k&&o.sp===s));
  const pool=vacant.length?vacant:options;
- const spot=pool[Math.floor(Math.random()*pool.length)];k.sp=spot;k.slideO=room=='Y'?[3.1,-7.1]:[0,0];
+ const spot=snap?pool[Math.floor(Math.random()*pool.length)]:least(pool,s=>s[3]=='house'?0:Math.floor(packed(s[0],s[1],k)/2));k.sp=spot;k.slideO=room=='Y'?[3.1,-7.1]:[0,0];
  let x=spot[0]+rnd(-.1,.1),y=spot[1]+rnd(-.08,.08);
  if(!vacant.length){
   const around=[];yardOn=room=='Y';
@@ -189,7 +213,7 @@ function placeKid(k,ph,snap){ // choose what to do now
    const a=cell(x)+i,b=cell(y)+j;
    if(free(a,b)&&roomOf(a,b)===room&&(room!='Y'||b<9))around.push([a/2+.25,b/2+.25])
   }
-  yardOn=false;if(around.length)[x,y]=around[Math.floor(Math.random()*around.length)];
+  yardOn=false;if(around.length)[x,y]=least(around,q=>packed(q[0],q[1],k));
   k.sp=null;return set(x,y,'sit','ガラガラをふってる',rnd(9,16))
  }
  return set(x,y,spot[3],spot[4],rnd(10,22))
@@ -231,7 +255,7 @@ function senTick(s,ph,m){if(s.st!='in'||s.busy)return;if(s.pose2&&mt>s.pose2){s.
  if(ph=='end'){return set(16.8,9,'stand','おつかれさまでした',999)}
  const cls=kids.filter(k=>k.st=='in'&&k.room==['A','B','C','C'][s.id]);const all=cls.length?cls:kids.filter(k=>k.st=='in');
  if(!all.length)return set(rnd(9.4,14),rnd(9.4,11.5),m<540?'phone':'wipe',m<540?'連絡帳をチェック中':'おそうじ中',rnd(9,20));
- const k=all[Math.random()*all.length|0];const ps=[['stand','子どもたちを見守り中'],['sit','いっしょにあそんでる'],['cheer','いないいない、ばあ'],['phone','スマホで連絡帳にメモ']][Math.random()*3.4|0];const yy=k.y+rnd(.4,.8);set(k.x+rnd(.5,.8)*(Math.random()<.5?-1:1),inYard(k)?Math.min(yy,4.6):yy,ps[0],ps[1],rnd(9,24))}
+ const far=all.filter(k=>!sens.some(o=>o!==s&&o.st=='in'&&(([x,y])=>Math.hypot(x-k.x,y-k.y)<1.6)(goal(o)))),k=(far.length?far:all)[Math.random()*(far.length||all.length)|0];const ps=[['stand','子どもたちを見守り中'],['sit','いっしょにあそんでる'],['cheer','いないいない、ばあ'],['phone','スマホで連絡帳にメモ']][Math.random()*3.4|0];const at=least(Array.from({length:10},(_,i)=>{const yy=k.y+(i<6?rnd(.4,.8):rnd(-.9,-.5));return[k.x+rnd(.6,1.1)*(i%2?-1:1),inYard(k)?Math.min(yy,4.6):yy]}),q=>packed(q[0],q[1],s));set(at[0],at[1],ps[0],ps[1],rnd(9,24))}
 const mm=()=>speed<=1?1:speed<=10?3.5:speed<=60?10:26;
 // Count only time spent moving. A stride cycle has two footfalls.
 function renMotion(a,dt){
@@ -262,8 +286,8 @@ function step(a,dt){ // follow path
 // ---- parents at the door ----
 function parentO(p,rain){const n=day.n;const h=hash(n,p.seed,31);return{w:13,h:12,bw:p.papa?11:10,bh:12,lh:10,hs:p.papa?(h<.5?'short':'spiky'):['long','bob','tail','bun'][h*4|0],hc:['#33251f','#4a3026','#7a4a2c','#2c2733'][hash(n,p.seed,32)*4|0],top:(day.m>=11||day.m<=3?['#3a56a0','#c0592e','#4f8a3f','#7d4fa8','#d19a3a']:['#fff','#3f9be0','#f58a35','#5cb84f','#8f6fd6'])[hash(n,p.seed,33)*5|0],bot:['#3f4a63','#5a5470','#6b5b4a'][hash(n,p.seed,34)*3|0],shoe:'#e8e2d6',sleeve:day.m>=6&&day.m<=9?0:1,...(rain?{hat:'#ffd23f'}:{})}}
 const PARKX=19.75,parkY=k=>11.32+k.park*1.15; // たたんだベビーカーの置き場
-function startVisit(k,type){const free=sens.filter(s=>s.st=='in'&&!s.busy).sort((a,b)=>b.id-a.id);if(!free.length||visits.length>=2)return;
- const s=free[0];s.busy=1;s.path=[];const slot=visits.some(v=>v.slot==0)?1:0,src=type=='in'?k.par:k.par2;const end=Math.random()<.5?-7:25;
+function startVisit(k,type){const free=sens.filter(s=>s.st=='in'&&!s.busy).sort((a,b)=>b.id-a.id);const act=game?visits.filter(v=>v.ph!=9):visits;if(!free.length||act.length>=2)return; // 1日10分のときは、帰り道に入ったら次の人が来てよい
+ const s=free[0];s.busy=1;s.path=[];const slot=act.some(v=>v.slot==0)?1:0,src=type=='in'?k.par:k.par2;const end=Math.random()<.5?-7:25;
  const v={k,s,type,slot,car:src.car,ph:0,t:0,end,p:{kind:'par',o:parentO({...src,seed:k.id+(type=='in'?0:20)},wxNow()=='rain'),x:21.6,y:end,path:[],f:0,dir:1,pose:'stand',spd:2.1},vx:21.6,vy:end,park:k.park!=null&&(type=='in'||k.parked),ride:src.car!='walk'&&!(k.parked&&type=='out'),has:type=='in'?(src.car=='walk'?'p':'v'):'k'};
  if(k.pose=='house'){k.x=5.9;k.pk=false}if(k.pose=='tunnel')outTunnel(k);
  k.st='visit';k.item=null;k.sp=null;k.path=[];visits.push(v);const py=[10.6,11.9][slot];v.py=py;v.p.path=[[21.6,py]];
@@ -298,9 +322,9 @@ function tick(dt){const d=Math.min(dt,.1)*mm();mt+=d;const m=tod(T);if(day.n!=dn
  if(ph!=lastPh){if(lastPh=='closed'&&ph!='closed')sens.forEach((s,i)=>{s.st='in';s.x=17.4;s.y=8.6+i*.3;s.ph=null;s.until=0});
   if(ph=='closed'){visits=[];kids.forEach(k=>{k.st='away';k.parked=false});sens.forEach(s=>s.st='away')}
   if(ph=='walk'){sens.forEach((s,i)=>{if(i<3&&!s.busy){s.busy=2;go(s,17.3,9,()=>{s.st='walk';s.busy=0})}});kids.forEach(k=>{if(k.st=='in'){k.st='out';k.item=null;k.txt='おさんぽに出発';k.spd=1.5;go(k,17.3,9,()=>{k.st='walk'})}})}
-  if(lastPh=='walk'){[...kids,...sens].forEach((k,i)=>{if(k.st=='walk'||k.st=='out'){k.st='in';k.x=17.2;k.y=8.3+(i%4)*.4;k.path=[];k.ph=null;k.until=0;k.spd=0}})}
+  if(lastPh=='walk'){[...kids,...sens].forEach((k,i)=>{if(k.st=='walk'||k.st=='out'){k.st='in';k.x=17.2;k.y=8.3+(i%4)*.4;k.path=[];k.ph=null;k.until=0;k.spd=0;if(game&&k.kind=='kid'&&k.room=='A'){const s=seat(k,FLOOR);k.x=s[0];k.y=s[1];k.pose='sit';k.txt='おさんぽから もどって、ひと休み';k.ph='free';k.sp=null;k.until=mt+99}}})} // バギーの子は、お部屋まで乗せてもらう
   lastPh=ph}
- if(ph!='closed'){for(const k of kids){if(k.st=='away'&&m>=k.arr&&m<k.dep-20&&ph!='walk'&&ph!='nap')startVisit(k,'in');else if(k.st=='in'&&m>=k.dep)startVisit(k,'out');
+ if(ph!='closed'){for(const k of kids){if(k.st=='away'&&m>=k.arr&&m<k.dep-20&&ph!='walk'&&ph!='nap')startVisit(k,'in');else if(k.st=='in'&&m>=k.dep&&!(game&&k.ren&&kids.some(o=>o!==k&&o.st=='in')))startVisit(k,'out');
    if(k.st=='out')step(k,d);else{kidTick(k,ph,m);if(k.st=='in')step(k,d)}
    if(!k.path.length&&k.st=='in'){k.f+=d*3;if(k.pose=='support'){k.u=(k.u||0)+d;cruise(k,d);k.txt=k.supportName+(k.u<1?'につかまって、よいしょ！':k.u<1.6?'でつかまり立ち':'をつたって よこ歩き')}if(k.pose=='run'){k.spd=0;const Y=k.sp?.[2]=='Y';go(k,Y?rnd(11.8,16.8):rnd(9.2,16.8),Y?rnd(2.9,4.2):rnd(9.4,12),()=>k.pose='run')}
     if(k.pose=='tunnel')tunnelTick(k,d);
@@ -328,7 +352,8 @@ function passTick(d,m){for(const p of pass){p.y+=p.way*p.sp*d;p.f+=d*(p.type=='j
 const RARE=[['neko','のらねこ','お庭にふらっと来る'],['shiba','しばいぬ','歩道をおさんぽ中'],['kamo','カルガモ親子','4月〜7月、歩道に'],['chou','ちょうちょ','春と秋のはじめ、お庭に'],['fuusen','まいごの風船','ふわふわ空を横ぎる'],['hato','はと','入口のちかくに'],['mai','かたつむり','6〜7月、または雨の日'],['kabuto','カブトムシ','7〜8月、お庭の木に'],['yuki','ゆきだるま','冬のお庭に'],['tanuki','たぬき','夜の芝生に'],['obake','ちびおばけ','消灯後のりす組に'],['ufo','UFO','夜空に。どこから来た？'],['santa','サンタさん','12月20〜25日'],['oni','おに','2月1〜3日'],['yakiimo','やきいも屋さん','10〜2月の道路に'],['shoubou','しょうぼう車','道路をかけぬける']];
 RARE.push(...ZK.map(z=>[z[0],z[1],z[2].replace(/お庭|手前の芝生/,'園のまわり')]));
 let rares=[];
-function makeRares(){const n=day.n,m=day.m,a=day.a,w=day.w;const ok={neko:1,shiba:1,kamo:m>=4&&m<=7,chou:(m>=3&&m<=5)||m==9,fuusen:1,hato:1,mai:m==6||m==7||w.am=='rain'||w.pm=='rain',kabuto:m==7||m==8,yuki:m==12||m<=2,yakiimo:m>=10||m<=2,shoubou:1};
+function makeRares(){const n=game?realN():day.n, // 1日10分でも、図鑑の顔ぶれは本当の1日で1組
+  m=day.m,a=day.a,w=day.w;const ok={neko:1,shiba:1,kamo:m>=4&&m<=7,chou:(m>=3&&m<=5)||m==9,fuusen:1,hato:1,mai:m==6||m==7||w.am=='rain'||w.pm=='rain',kabuto:m==7||m==8,yuki:m==12||m<=2,yakiimo:m>=10||m<=2,shoubou:1};
  const wet=w.am=='rain'||w.pm=='rain',zs=ZK.filter(z=>inMon(z[4],m)&&(z[5]!='r'||wet));
  const L=[...Object.keys(ok).filter(k=>ok[k]),...zs.filter(z=>z[5]!='n').map(z=>z[0])];const o=pickN(L.length,Math.min(15,L.length),n*7);rares=o.map((q,i)=>({k:L[q],a:465+i*42+Math.floor(hash(n,i,61)*12),b:0})).map(r=>({...r,b:r.a+52}));
  const nt=['tanuki','obake','ufo',...zs.filter(z=>z[5]=='n').map(z=>z[0])],no=pickN(nt.length,nt.length,n*11);for(let i=0;i<5;i++)rares.push({k:nt[no[i%nt.length]],a:1110+i*64,b:1168+i*64});for(let i=0;i<6;i++)rares.push({k:nt[no[(i+5)%nt.length]],a:6+i*75,b:72+i*75});
