@@ -62,7 +62,7 @@ function human(o){
   // arms
   const al=Math.max(3,bh-2),up=pose=='cheer'||pose=='hold',u2=pose=='hand';
   const arm=(x,d,u)=>{if(u){R(top,x,by-1,2,3);R(skin,x,by-3,2,2)}else{R(top,x,by+1+d,2,sleeve?al-1:2);R(skin,x,by+(sleeve?al:3)+d,2,sleeve?2:al-1)}};
-  if(o.act){
+  if(o.sen);else if(o.act){
    const n=o.beat,t=[0,1,2,3,3,2,1,0][n],a=o.act;
    const hand=(side,reach,lift)=>{
     const base=side<0?bx:bx+bw-1;
@@ -102,8 +102,9 @@ function human(o){
    }
    if(a!='support'&&a!='pool'){hy-=t==3?1:0;hx+=n==1?1:n==6?-1:0}
   }else   if(o.balance){for(const x of [bx-4,bx+bw]){R(top,x,by+1,4,2);R(skin,x<bx?x-1:x+3,by,2,2)}}
-  // 傘を持つ側（umb：-1か1）は、下ろした腕を描かず肩だけ。手は brolly が描く
-  else {if(o.umb==-1)R(top,bx-2,by+1,2,4);else arm(bx-2,s>0?-1:0,up);if(o.umb==1)R(top,bx+bw,by+1,2,4);else arm(bx+bw,s<0?-1:0,up||u2);}
+  // 傘を持つ側（umb：-1か1）は、下ろした腕を描かず肩だけ。手は brolly が描く。2は両方（バギーを押す人）
+  else {if(o.umb==-1||o.umb==2)R(top,bx-2,by+1,2,4);else arm(bx-2,s>0?-1:0,up);if(o.umb>0)R(top,bx+bw,by+1,2,4);else arm(bx+bw,s<0?-1:0,up||u2);}
+  if(o.pw)passBody(o,R,F,bx,by,bw,bh,L,s,back); // 通る人の季節の服（street.js）
   if(apron&&!back){R(apron,bx+1,by+3,bw-2,lap?bh-3:sit||chair?bh-2:bh+2);R(apron,bx+2,by,1,3);R(apron,bx+bw-3,by,1,3);R('#fff',bx+(bw>>1)-1,by+5,3,2)}
   // 大人の正座：ひざを体の手前に出す（出さないと床に埋まって見える）
   if(lap){const y=F-5;
@@ -115,8 +116,11 @@ function human(o){
   if(deco=='overall'&&!back){R(bot,bx+1,by+3,bw-2,bh-3);R(bot,bx+1,by,1,3);R(bot,bx+bw-2,by,1,3);R('#ffe28a',bx+2,by+3);R('#ffe28a',bx+bw-3,by+3)}
   if(deco=='dot'&&!back){R('#fff',bx+2,by+2);R('#fff',bx+5,by+4);R('#fff',bx+6,by+1)}
   if(deco=='star'&&!back){R('#fff3b0',bx+4,by+2,1,3);R('#fff3b0',bx+3,by+3,3,1)}
+  // 黒い服：えり・腕のさかい・前の合わせに、うっすら明るい線を入れる
+  if(deco=='kuro'){const q=mix(top,1.6);R(q,bx,by+3,1,bh-5);R(q,bx+bw-1,by+3,1,bh-5);if(!back){R('#f2f0ee',bx+(bw>>1),by+1,1,1);R(q,bx+(bw>>1),by+2,1,bh-3)}}
   if(deco=='bib'&&!back){R('#fff',bx+2,by,bw-4,3);R('#ff9d9d',bx+(bw>>1),by+1)}
  }
+ if(o.hd){hx+=o.hd[0];hy+=o.hd[1]} // 先生の小さな動き（teachers.js）
  // head
  const inset=y=>ren?[4,2,1,0,0,0,0,0,0,0,1,3][y]:y==0?3:y==1?1:y==h-1?3:y==h-2?1:0;
  for(let y=0;y<h;y++)R(skin,hx+inset(y),hy+y,w-2*inset(y),1);
@@ -124,8 +128,8 @@ function human(o){
  R(skin,hx-1,hy+(h>>1),1,3);R(skin,hx+w,hy+(h>>1),1,3);
  const ey=hy+(h>>1);
  const m=o.mood;
- if(o.smile&&!back)softFace(R,o,hx+(w>>1)-2,ey);
- else if(!back||crawl){const d=crawl?2:1;
+ if(o.smile&&!back)softFace(R,o,hx+(w>>1)-2+(o.gz||0),ey);
+ else if(!back||crawl){const d=(crawl?2:1)+(o.gz||0);
   const e1=hx+(w>>1)-3+d,e2=hx+(w>>1)+3+d;
   if(m=='sleep'||(m=='happy'&&o.eye!==4)||o.blink){R(OUT,e1-(m=='happy'?1:0),ey+1,2,1);R(OUT,e2,ey+1,2,1)}
   else if(o.eye!=null)eyes(R,o.eye,e1-(ren?1:0),e2-(ren?1:0),ey-1);
@@ -150,17 +154,23 @@ function human(o){
   if(hs=='curl'){T(3,0,7,1);T(4,1,5);T(5,-1,4,1);T(4,-3,1,2);T(5,-4,4,1);T(9,-3,1,1);T(7,-2,2,1)}
   if(hs=='neguse'){T(3,0,7,1);T(1,1,3);T(9,1,3);T(0,0,2);T(-1,-1,2);T(11,0,2);T(12,-1,2);T(5,-1);T(7,-1);T(-1,2);T(13,2)}
  }else if(hs!='bald'){
-  const long={long:1,bob:1,tail:1,twin:1,bun:1}[hs];
-  cap(hc,bk?h-(long?1:3):4,bk?0:(hs=='long'?h-4:hs=='bob'?h-6:2));
+  const long={long:1,bob:1,tail:1,twin:1,bun:1,kata:1}[hs];
+  if(hs=='center'&&!bk){ // センターパート：7の列で分け、おでこを山形に見せて両側へ流す
+   const q=mix(hc,1.45);cap(hc,1);for(let y=1;y<7;y++){const a=[0,7,6,5,3,2,1][y],b=[0,8,9,10,11,12,12][y],i=inset(y);T(i,y,a-i,1);T(b,y,w-i-b,1)}
+   T(3,-1,w-6,1);T(1,1,1,3);T(w-2,1,1,3);T(-1,3,1,4);T(w,3,1,4);T(7,0,1,1,sh);T(4,1,2,1,q);T(3,2,2,1,q);T(9,1,1,1,q);T(10,2,1,1,q)
+  }else{
+  cap(hc,bk?h-(long?1:3):4,bk?0:(hs=='long'||hs=='kata'?h-4:hs=='bob'?h-6:2));
   if(!bk){T(1,4,3);if(hs!='center')T(6,4,2);T(w-3,4,2)}
   T(4,-1,w-8,1);
   if(hs=='long'){T(-1,4,1,h-2);T(w,4,1,h-2);if(bk)T(1,h-2,w-2,5)}
+  // 肩までの長さ。前は肩にそっとのり、後ろはまっすぐ切りそろえる
+  if(hs=='kata'){T(-1,3,1,h-1);T(w,3,1,h-1);if(bk){T(0,h-3,w,4);T(1,h+1,w-2,1)}else{T(0,h,1,2);T(w-1,h,1,2);T(4,4,1,1);T(9,4,1,1)}}
   if(hs=='bob'){T(-1,3,1,h-6);T(w,3,1,h-6)}
   if(hs=='tail'){bk?T((w>>1)-1,3,3,h):(T(-2,2,2,3),T(-3,4,2,6))}
   if(hs=='twin'){T(-3,2,3,4);T(w,2,3,4);T(-1,3,1,1,'#ff6f91');T(w,3,1,1,'#ff6f91')}
   if(hs=='bun'){T((w>>1)-2,-4,5,4);T((w>>1)-1,-1,3,1,'#ff9db5')}
   if(hs=='spiky'){T(3,-2);T(6,-2,2);T(9,-2);T(1,-1,2)}
-  R('rgba(255,255,255,.18)',hx+4,hy+1,4,1);
+  R('rgba(255,255,255,.18)',hx+4,hy+1,4,1);}
  }
  if(hat){const H=(q,x,y,a,b=1)=>R(q,hx+x,hy+y,a,b);
   if(hat=='santa'){H('#e0353c',1,-1,w-2,3);H('#e0353c',3,-3,w-6,2);H('#e0353c',5,-5,w-9,2);H('#fff',0,2,w,2);H('#fff',w-4,-6,3,3)}
@@ -179,6 +189,7 @@ function human(o){
   else if(hat=='cat'){H('#2b2238',1,-3,3,4);H('#2b2238',w-4,-3,3,4);H('#ff9db5',2,-1,1,2);H('#ff9db5',w-3,-1,1,2);H('#2b2238',2,0,w-4,1)}
   else if(hat=='leaf'){H('#e4702f',(w>>1)-2,-3,5,3);H('#f0b52e',(w>>1)-1,-4,3,1);H('#c4482e',(w>>1),-3,1,4)}
  }
+ if(o.pw)passHead(o,R,hx,hy,w,h,bk);
  if(hat=='santa'){
  R('#a62c44',hx+w-3,hy,2,2);R('#ff7970',hx+3,hy-2,3,1);R('#c7c7e5',hx+1,hy+3,w-2,1);
  R('#fff',hx+w-3,hy-6,3,3);R('#ffede2',hx+1,hy+2,4,1)
@@ -199,6 +210,7 @@ function human(o){
   else{R(top,cx+4,b+1,3,3);R(skin,cx+5,b+2-t,3,3)}
   g.drawImage(c,x,y);
  }
+ if(o.sen)senArt(o.sen,R,{cx,F,hx,hy,w,h,bw,bh,top,skin,sleeve,by:F-bh-(pose=='chair'?4:sit?L>=7?4:1:L)});
  // outline
  const im=g.getImageData(0,0,40,56),d=im.data,A=(x,y)=>x>=0&&y>=0&&x<40&&y<56&&d[(y*40+x)*4+3]>0,P=[];
  for(let y=0;y<56;y++)for(let x=0;x<40;x++)if(!A(x,y)&&(A(x-1,y)||A(x+1,y)||A(x,y-1)||A(x,y+1)))P.push([x,y]);
@@ -420,4 +432,6 @@ const ZK=[
 ['kappa','かっぱ','7〜8月、手前の芝生に','lawn','7-8','','..lll../.KlllK./.ggggg./.gKgKg./.gyyyg./ddgggdd/gdyyydg/.gyyyg./.gg.gg.'],
 ['dino','ちびきょうりゅう','お庭のどこかに。がおー','yard','','','....gggg./....gKggg/d...ggwww/gd.gggg../ggggyygg./.gggyyg../..ggggg../..gg.gg..'],
 ['robot','ロボット','入口のちかくに','gate','','','...r.../...e.../.lllll./.lslsl./.lllll./..eee../rlllllr/e.lyl.e/..lll../.ee.ee.']];
+// 図鑑の仲間の描きこんだ絵。RDRAW[名前]=(r)=>({c:絵, ax,ay:足もとの点})。r が null のときは図鑑のアイコン用。無い物は前の絵のまま
+const RDRAW={};
 const ZKM=Object.fromEntries(ZK.map(z=>[z[0],z]));for(const z of ZK)ART[z[0]]=z[6].split('/');

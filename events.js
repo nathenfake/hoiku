@@ -93,29 +93,68 @@ function evAir(ph){if(!day.ev||ph!='play')return;const m=day.m;
 // ---- 外の森の動物：ふだんは5匹、行事の日は12匹。押すと5円 ----
 const MORIYEN=5,moriMax=()=>day.ev?12:5;
 const MORIK={1:['usagi','risu','kitsune'],2:['tanuki','risu','kitsune','araiguma'],3:['usagi','risu','harinezu','kiji'],4:['usagi','risu','kiji','tanuki'],5:['risu','kaeru','kame','usagi'],6:['kaeru','kame','risu','usagi'],7:['kaeru','risu','tanuki','harinezu'],8:['kaeru','kame','risu','araiguma'],9:['risu','usagi','kaeru','kitsune'],10:['risu','kuroneko','kitsune','araiguma'],11:['risu','tanuki','harinezu'],12:['tonakai','risu','usagi','kitsune']};
-// 天気で顔ぶれが変わる。雨と雪は専用の5匹（行事の日は季節の動物もまざる）、はれとくもりは季節の動物に仲間が増える
-const MORIW={rain:['kaeru','katatsumuri','kasakaeru','karugamo','kame'],snow:['okojo','enaga','shika','usagi','kitsune'],sunny:['hitsuji'],cloudy:['anaguma','shika']};
-const moriKind=i=>{const w=wxNow(),W=MORIW[w]||[],K=w=='rain'||w=='snow'?(day.ev?[...W,...MORIK[day.m].filter(k=>!W.includes(k))]:W):[...W,...MORIK[day.m]];return K[(i+day.n)%K.length]};
+// 雨と雪の日に会える仲間と、はれの日に季節の動物へまざる仲間
+const MORIW={rain:['kaeru','katatsumuri','kasakaeru','karugamo','kame'],snow:['okojo','enaga','shika','usagi','kitsune'],sunny:['hitsuji','anaguma','shika']};
+// 顔ぶれの予定：日付だけで決まる（保存しない）。同じ動物が何日もいて、ふだんは1日に1〜2匹だけ入れかわる。
+// 季節の動物は6日前から少しずつまざる。雨や雪は、合う仲間が1匹ずつ来て、やんだ後も少し残る。e は [何分に, どの席が, だれに] かわるか
+const moriPl=new Map();let moriPn=14610,moriNo=0;const moriSt=MORIK[1].concat('shika','anaguma').map(k=>({k,t:0})),moriSeen={};
+function moriPlan(N){for(;moriPn<=N;moriPn++){const n=moriPn;if(closed(n*DAY))continue;
+  const w=wxDay(n*DAY),A=w.am!='sunny'&&MORIW[w.am],B=w.pm!='sunny'&&MORIW[w.pm],K=[...MORIW.sunny,...MORIK[D((n+6)*DAY).getUTCMonth()+1]],S=moriSt,e=[];
+  const has=k=>S.some(q=>q.k==k),old=f=>[0,1,2,3,4].filter(i=>f(S[i].k)).sort((a,b)=>S[a].t-S[b].t),put=(i,k)=>{S[i]={k,t:++moriNo};moriSeen[k]=moriNo},swap=(m,i,k)=>{e.push([m+(hash(n,e.length,83)*8|0),i,k]);put(i,k)};
+  const next=()=>K.filter(k=>!has(k)).sort((a,b)=>(moriSeen[a]||0)-(moriSeen[b]||0))[0],miss=W=>W.filter(k=>!has(k)).sort((a,b)=>K.includes(a)-K.includes(b));
+  // 苦手な1匹は雨やどりをして、いちばん最後に帰る
+  const wet=(W,t,last)=>{const L=old(k=>!W.includes(k));miss(W).forEach((k,j,M)=>swap(j>1&&j==M.length-1?last:t+45*j,L[j],k))},dry=(t,g)=>old(k=>!K.includes(k)&&(MORIW.rain.includes(k)||MORIW.snow.includes(k))).slice(0,2).forEach((i,j)=>swap(t+g*j,i,next()));
+  if(w.typhoon){const L=old(k=>!A.includes(k));miss(A).forEach((k,j)=>put(L[j],k))}
+  const s=S.map(q=>q.k);
+  if(w.typhoon);else if(A){wet(A,500,B?930:690);if(!B)dry(810,60)}else if(B)wet(B,665,930);else{dry(510,150);if(!e.length)for(let j=0;j<2;j++){const o=old(k=>!K.includes(k));if(!j||o.length>1)swap(500+j*270+(hash(n,82)*240|0),o.length?o[0]:old(()=>true)[0],next())}}
+  moriPl.set(n,{s,e})}return moriPl.get(N)||{s:[],e:[]}}
+// いまいるはずの動物。行事の日は、朝から7匹ふえる
+function moriWant(m){const p=moriPlan(day.n);let k=[...p.s];for(const[t,i,q]of p.e)if(m>=t)k[i]=q;if(tyOn())k=k.map((q,i)=>m<TYCALM+2+i*18?null:q);
+ if(day.ev){const w=day.w.am,K=[...new Set([...MORIW[w],...MORIK[day.m]])].map((_,i,a)=>a[(i+day.n)%a.length]),L=[...K.filter(q=>!p.s.includes(q)),...K,...K];k.push(...L.slice(0,moriMax()-5))}return k}
 const MTREE=[...TREES,...FTREES].map(t=>P(t[0],t[1]));
 // 木の葉のうしろと、木の影に体が重なる所には行かない
-const moriOK=(x,y)=>{if(!((x<-3.6&&x>-11&&y>-5&&y<20)||(y<-3.6&&y>-7.5&&x>-5&&x<17)||(y>16.5&&y<23&&x>-6&&x<16.5)))return false;const[a,b]=P(x,y);return!MTREE.some(p=>{const u=Math.abs(p[0]-a),v=b-p[1];return u<30&&v>-56&&v<=-14||u<39&&v>-14&&v<34})};
-let mori=[],moriDay=-1,moriWx='';const moriN=()=>game?realN():day.n,moriKey=i=>moriN()+':mori:'+i,moriGot=()=>(save.caught||[]).filter(k=>k.startsWith(moriN()+':mori:')).length;
-const moriOn=()=>{const m=tod(T);return m>=360&&m<1080};
+const moriOK=(x,y)=>((x<-3.6&&x>-11&&y>-5&&y<20)||(y<-3.6&&y>-7.5&&x>-5&&x<17)||(y>16.5&&y<23&&x>-6&&x<16.5))&&moriFree(x,y);
+const moriFree=(x,y)=>{const[a,b]=P(x,y);return!MTREE.some(p=>{const u=Math.abs(p[0]-a),v=b-p[1];return u<30&&v>-56&&v<=-14||u<39&&v>-14&&v<34})};
+let mori=[],moriDay=-1,moriM=0;const moriN=realN,moriKey=i=>moriN()+':mori:'+i,moriGot=()=>(save.caught||[]).filter(k=>k.startsWith(moriN()+':mori:')).length;
+const moriV=k=>k=='katatsumuri'?.14:k=='kame'?.35:k=='karugamo'?.8:1.5;
+// 今の画面の外にいるか
+const moriOff=(x,y)=>{const[a,b]=P(x,y),X=a+view.ox,Y=b+view.oy;return X<-26||X>LO.width+26||Y<-8||Y>LO.height+44};
+// 遠出の時は、木の前は通ってよい。葉のうしろだけよける
+const moriPass=(x,y)=>{const[a,b]=P(x,y);return!MTREE.some(p=>Math.abs(p[0]-a)<30&&b-p[1]>-58&&b-p[1]<5)};
+// 道路と反対の草地のはしまでの道。av に近い向きはさける（出ていく子と入ってくる子が、ならばないように）
+const MORIEDGE=[];for(let v=-300;v<=560;v+=40)MORIEDGE.push([(v/8-43)/2,(v/8+43)/2]);for(let u=-650;u<=600;u+=50)MORIEDGE.push([(u/16-40)/2,(-40-u/16)/2]);
+function moriWay(s,av){const D=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),clear=(p,q)=>{const n=Math.ceil(D(p,q)/.15);for(let i=1;i<=n;i++){const x=p[0]+(q[0]-p[0])*i/n,y=p[1]+(q[1]-p[1])*i/n;if(!(x<-3.6||(y<-3.6||y>16.5)&&x<17)||!moriPass(x,y))return false}return true};
+ const F=MORIEDGE.filter(f=>!av||D(f,av)>18).map(f=>[f,rnd(1,1.5)]),far=p=>F.map(([f,r])=>[D(p,f)*r,f]).sort((a,b)=>a[0]-b[0]).find(f=>clear(p,f[1])),f=far(s);if(f)return[f[1]];
+ // まっすぐ行けない時は、まわり道をさがす
+ const T=[{p:s,d:0}];let best=null;for(let i=0,c=0;i<400&&c<8;i++){const o=T[Math.random()*T.length|0],q=[o.p[0]+rnd(-7,7),o.p[1]+rnd(-7,7)];if(!clear(o.p,q))continue;const t={p:q,o,d:o.d+D(o.p,q)},g=far(q);T.push(t);if(g){c++;if(!best||t.d+g[0]<best.d)best={d:t.d+g[0],t,e:g[1]}}}
+ if(!best)return[];const L=[best.e];for(let t=best.t;t.o;t=t.o)L.unshift(t.p);return L}
 const moriSafe=()=>{for(let y=16.6;y<23;y+=.3)for(let x=-5;x<16;x+=.3)if(moriOK(x,y))return[x,y];return[-7,7]};
 function moriSpot(x,y,far){for(let n=0;n<80;n++){const a=x==null?-11+Math.random()*28:x+rnd(-far,far),b=x==null?-7.5+Math.random()*28.5:y+rnd(-far,far);if(!moriOK(a,b))continue;if(x!=null&&!Array.from({length:39},(_,i)=>(i+1)/40).every(u=>moriOK(x+(a-x)*u,y+(b-y)*u)))continue;return[a,b]}return x==null?moriSafe():[x,y]}
 // 押された時に逃げる向き。道のりが全部外の草地で、園からいちばん遠ざかる方を選ぶ。無ければその場で跳ねる
 function moriRun(a){let best=[0,0],far=-1;for(let i=0;i<16;i++){const t=i*Math.PI/8,u=Math.cos(t)*2,v=Math.sin(t)*2;let ok=true;for(let q=.03;q<=1.36;q+=.03)if(!moriOK(a.x+u*q,a.y+v*q)){ok=false;break}if(!ok)continue;const X=a.x+u*1.3,Y=a.y+v*1.3,D=Math.hypot(X-Math.max(-.4,Math.min(18.6,X)),Y-Math.max(-.4,Math.min(14.7,Y)));if(D>far){far=D;best=[u,v]}}return best}
 // 跳んだ姿が園の建物に重ならない高さ
 function moriTop(a){const h=BSZ[a.k][1];for(let z=4;z<=46;z+=2){const q=(z+h)/16;if(a.x-q>-.4&&a.x-q<18.6&&a.y-q>-.4&&a.y-q<14.7)return Math.max(8,z-2)}return 46}
-function moriMake(){moriDay=day.n;moriWx=wxNow();mori=[];for(let i=0;i<moriMax();i++){let p;for(let n=0;n<300;n++){p=n<80&&i<(day.ev?4:2)?[rnd(-3,15),rnd(16.6,22.5)]:moriSpot();if(moriOK(...p)&&!mori.some(o=>Math.hypot(o.x-p[0],o.y-p[1])<2.2))break}mori.push({i,k:moriKind(i),x:p[0],y:p[1],to:null,wait:rnd(0,4),dir:1,z:0,out:0,pal:!!save.caught?.includes(moriKey(i))})}}
-function moriTick(d){if(moriDay!=day.n)moriMake();if(!moriOn())return;
- if(moriWx!=wxNow()&&!mori.some(a=>a.out)){moriWx=wxNow();for(const a of mori){const k=moriKind(a.i);if(k!=a.k){a.k=k;const p=P(a.x,a.y);puff(p[0],p[1]-6,p[1]+3,5,['#fff','#e6eefa'],6)}}} // 天気が変わったら入れかわる
- for(const a of mori){if(a.out){a.out+=d;const u=a.out/1.3;a.z=['kaeru','kasakaeru','enaga'].includes(a.k)?Math.sin(Math.min(1,u)*Math.PI)*(a.top||8):a.k=='usagi'?Math.abs(Math.sin(u*9.5))*12:['tanuki','harinezu','katatsumuri'].includes(a.k)?0:Math.abs(Math.sin(u*9))*7;if(['harinezu','usagi','kitsune','okojo','shika'].includes(a.k)){const e=Math.min(d,Math.max(0,1.3-a.out+d));a.x+=a.run[0]*e;a.y+=a.run[1]*e}if(a.out>=1.3){a.out=0;a.z=0;a.love=mt+2.5;if(a.home){a.to=a.home;a.home=null}}continue}
-  if(!a.to){a.z=0;if((a.wait-=d)<0)a.to=moriSpot(a.x,a.y,3.2);continue}
-  const dx=a.to[0]-a.x,dy=a.to[1]-a.y,l=Math.hypot(dx,dy),v=(a.k=='katatsumuri'?.14:a.k=='kame'?.35:a.k=='karugamo'?.8:1.5)*d;if(Math.abs(dx-dy)>.05)a.dir=dx-dy>0?1:-1;a.z=['kame','katatsumuri'].includes(a.k)?0:Math.abs(Math.sin(mt*8+a.i))*(['usagi','kaeru','kasakaeru','risu','enaga'].includes(a.k)?4:1.5);if(l<=v){a.x=a.to[0];a.y=a.to[1];a.to=null;a.wait=rnd(.6,4)}else{a.x+=dx/l*v;a.y+=dy/l*v}}}
-function moriLayer(L){if(!moriOn()||moriDay!=day.n)return;for(const a of mori)L.push([a.x+a.y,()=>{const c=beast(a.k=='katatsumuri'&&a.out>.15&&a.out<1.1?'kara':a.k,(a.to||a.out)&&!still?1+(mt*(a.k=='katatsumuri'||a.k=='kame'?2:7)+a.i|0)%2:0,!still&&(mt+a.i*1.3)%4<.15?1:0),w=c.width,h=c.height,[x,y]=P(a.x,a.y);const u=a.out/1.3;if(a.out&&a.k=='tanuki'&&u>.22&&u<.88){for(let i=0;i<7;i++){const q=(u-.22)/.78,t=i*.9;G.globalAlpha=Math.max(0,1-q*1.6);R4('#fff',x+Math.cos(t)*(4+q*14)-3,y-8+Math.sin(t)*(3+q*8)-3,6,6)}G.globalAlpha=1;const l=pix(['..gg.','.gGgg'.replace('G','d'),'ggdgg','.gdg.','..n..']);G.drawImage(l,x-4+Math.sin(u*14)*5|0,y-18+u*14|0);G.globalAlpha=1;return}
- disc(G,a.x,a.y,.42,'#46234439');G.save();G.translate(x|0,(y-a.z|0)-h);G.scale(-a.dir,1);if(a.out&&a.k=='harinezu'){G.translate(0,h/2);G.rotate(-Math.round(u*16)*Math.PI/4);G.translate(0,-h/2)}G.drawImage(c,-(w>>1),0,w,h);G.restore();if(a.out&&a.k=='risu'){const n=pix(['.n.','nnn','ttt','.t.']),q=Math.min(1,u*2);G.drawImage(n,x+a.dir*(6+q*8)|0,y-6-Math.sin(q*Math.PI)*14|0)}G.globalAlpha=1;if(!a.out){const top=y-a.z-h|0;if(!a.pal){const q=Math.round(Math.sin(mt*3+a.i));R4(OUT,x-3,top-9+q,6,6);R4('#ffd23f',x-2,top-8+q,4,4);R4('#fff3b0',x-2,top-8+q,1,2)}else if(a.love>mt||(mt+a.i*5)%23<2.2)G.drawImage(pix(ART.heart),x-3|0,top-9-Math.sin(mt*4)|0)}if(!a.out)hits.push({x:x-w/2-7,y:y-h-9,w:w+14,h:h+15,mori:a})}])}
-function moriCatch(a){if(a.out)return;const first=!a.pal;a.out=.001;a.home=[a.x,a.y];a.run=moriRun(a);a.top=moriTop(a);{const t=a.run[0]-a.run[1];if(Math.abs(t)>.1)a.dir=t>0?1:-1}a.to=null;a.pal=true;didAdd('m:'+a.k);if(first){save.caught=[...(save.caught||[]).slice(-255),moriKey(a.i)];wallet().coins+=MORIYEN;keep();sparkles.push({at:performance.now(),pos:P(a.x,a.y,8),day:day.n});uiKey=''}const n=moriGot(),M=moriMax(),say={katatsumuri:'かたつむりが からに かくれた！',kasakaeru:'かさカエルが けろけろ びよーん！',karugamo:'カルガモが ぐわっ ぐわっ！',anaguma:'アナグマが のっしのっし！',okojo:'オコジョが するするっ！',shika:'しかが ぴょーん！',enaga:'シマエナガが ちゅりり！',hitsuji:'ひつじが めぇ〜！',kaeru:'カエルが びよーん！',risu:'リスが どんぐりを くれた！',tanuki:'たぬきが 葉っぱに ばけた！',harinezu:'ハリネズミが ころころころ！',usagi:'うさぎが ぴょんぴょん！',kitsune:'きつねが こーん！',tonakai:'トナカイが しゃんしゃん！',kame:'カメが ぺこり',araiguma:'アライグマが えへへ',kuroneko:'くろねこが にゃーん',kiji:'キジが ケーン！'}[a.k];toast(first?`${say}　＋${MORIYEN}円　${n<M?`なかよし ${n}/${M}匹`:'みんなと なかよしになった！'}`:say)}
+const moriHome=i=>{let p;for(let n=0;n<300;n++){p=n<80&&i<(day.ev?4:2)?[rnd(-3,15),rnd(16.6,22.5)]:moriSpot();if(moriOK(...p)&&!mori.some(o=>Math.hypot((o.goal||[o.x])[0]-p[0],(o.goal||[0,o.y])[1]-p[1])<2.2)&&moriWay(p).length)break}return p},moriPal=i=>!!save.caught?.includes(moriKey(i));
+const moriNew=(i,k,p)=>({i,k,x:p[0],y:p[1],to:null,wait:rnd(0,4),dir:1,z:0,out:0,al:1,pal:moriPal(i)});
+// 時刻を飛ばした時と、夜の画面が暗い間：その時刻の顔ぶれに すぐする。同じ動物はその場に残る
+function moriJump(m){moriDay=day.n;const o=mori.filter(a=>!a.bye&&!a.path&&!(a.wt>0));mori=[];moriWant(m).forEach((k,i)=>{if(!k)return;const a=o.find(a=>a.i==i&&a.k==k);if(a){a.pal=moriPal(i);mori.push(a)}else mori.push(moriNew(i,k,moriHome(i)))})}
+// 画面の外から歩いてくる。ぜんぶ見えている時だけ、草地のはしで ふわっと出る
+function moriCome(a){const h=moriHome(a.i),w=moriWay(h,a.av),L=[h];a.goal=h;let far=moriV(a.k)*(a.k=='katatsumuri'?60:36),p=h;for(const q of w){const l=Math.hypot(q[0]-p[0],q[1]-p[1]);let u=0;for(;u<l&&far>0&&!moriOff(p[0]+(q[0]-p[0])*u/l,p[1]+(q[1]-p[1])*u/l);u+=.25)far-=.25;const e=u<l;if(e||q==w[w.length-1]){p=[p[0]+(q[0]-p[0])*Math.min(1,u/l),p[1]+(q[1]-p[1])*Math.min(1,u/l)];break}p=q;L.unshift(q)}
+ a.x=p[0];a.y=p[1];a.path=L;a.fz=22;a.al=moriOff(...p)?1:0}
+function moriTick(d){const m=tod(T),dm=m-moriM,ng=m>=1080||m<360;moriM=m;if(moriDay!=day.n||dm<0||dm>7.5)moriJump(m);
+ moriWant(m).forEach((k,i)=>{const a=mori.find(a=>a.i==i&&!a.bye);if(a?a.k==k:!k)return;let av=null;if(a){a.bye=true;if(!(a.wt>0)){a.path=moriWay([a.x,a.y]);a.lt=a.fz=0;a.goal=null;if(!a.out)a.to=null;av=a.path[a.path.length-1]}}if(k)mori.push({...moriNew(i,k,[-60,-60]),wt:a?rnd(5,9):.1,av})});
+ mori=mori.filter(a=>!(a.bye&&(a.wt>0||a.al<=0||!a.out&&moriOff(a.x,a.y))));
+ for(const a of mori){if(a.wt>0){if((a.wt-=d)<=0)moriCome(a);continue}
+  const q=a.path,far=q?.length?Math.hypot(q[0][0]-a.x,q[0][1]-a.y):0,fade=a.bye&&!a.out&&((a.lt+=d)>45||q.length<2&&far<moriV(a.k)*3);a.al=fade?a.al-d/3:Math.min(1,a.al+d/2);
+  if(a.out){a.out+=d;const u=a.out/1.3;a.z=['kaeru','kasakaeru','enaga'].includes(a.k)?Math.sin(Math.min(1,u)*Math.PI)*(a.top||8):a.k=='usagi'?Math.abs(Math.sin(u*9.5))*12:['tanuki','harinezu','katatsumuri'].includes(a.k)?0:Math.abs(Math.sin(u*9))*7;if(['harinezu','usagi','kitsune','okojo','shika'].includes(a.k)){const e=Math.min(d,Math.max(0,1.3-a.out+d));a.x+=a.run[0]*e;a.y+=a.run[1]*e}if(a.out>=1.3){a.out=0;a.z=0;a.love=mt+2.5;if(a.home){a.to=a.home;a.home=null}}continue}
+  if(!a.to&&q)if(q.length)a.to=q[0];else if(!a.bye)a.path=a.goal=null;
+  if(!a.to){a.z=0;if(!a.bye&&(a.wait-=ng?d*.4:d)<0)a.to=moriStroll(a);continue}
+  const dx=a.to[0]-a.x,dy=a.to[1]-a.y,l=Math.hypot(dx,dy),v=moriV(a.k)*(q?(a.k=='katatsumuri'||a.k=='kame'?1.8:1):ng?.6:1)*d;if(Math.abs(dx-dy)>.05)a.dir=dx-dy>0?1:-1;a.z=['kame','katatsumuri'].includes(a.k)?0:Math.abs(Math.sin(mt*8+a.i))*(['usagi','kaeru','kasakaeru','risu','enaga'].includes(a.k)?q&&a.k!='risu'?7:4:1.5);if(q&&(a.k=='enaga'||a.k=='kiji'))a.z+=Math.min(22,Math.hypot(a.to[0]-a.x,a.to[1]-a.y)*9,a.fz=(a.fz||0)+d*14);if(l<=v){a.x=a.to[0];a.y=a.to[1];if(q&&a.to==q[0])q.shift();a.to=null;a.wait=rnd(.6,4)}else{a.x+=dx/l*v;a.y+=dy/l*v}}}
+// 雨や雪が苦手な子は、木のそばへ行って じっとしている
+function moriStroll(a){const w=wxNow();if(w=='sunny'||MORIW[w].includes(a.k))return moriSpot(a.x,a.y,3.2);const t=p=>{const[x,y]=P(...p);return Math.min(...MTREE.map(q=>Math.hypot(q[0]-x,q[1]-y)))};let b=[a.x,a.y];for(let i=0;i<6;i++){const p=moriSpot(a.x,a.y,3.2);if(t(p)<t(b)-3)b=p}return b}
+function moriLayer(L){if(moriDay!=day.n)return;for(const a of mori)if(!(a.wt>0)&&a.al>0)L.push([a.x+a.y,()=>{const al=a.al,c=beast(a.k=='katatsumuri'&&a.out>.15&&a.out<1.1?'kara':a.k,(a.to||a.out)&&!still?1+(mt*(a.k=='katatsumuri'||a.k=='kame'?2:7)+a.i|0)%2:0,!still&&(mt+a.i*1.3)%4<.15?1:0),w=c.width,h=c.height,[x,y]=P(a.x,a.y);const u=a.out/1.3;if(a.out&&a.k=='tanuki'&&u>.22&&u<.88){for(let i=0;i<7;i++){const q=(u-.22)/.78,t=i*.9;G.globalAlpha=Math.max(0,1-q*1.6);R4('#fff',x+Math.cos(t)*(4+q*14)-3,y-8+Math.sin(t)*(3+q*8)-3,6,6)}G.globalAlpha=1;const l=pix(['..gg.','.gGgg'.replace('G','d'),'ggdgg','.gdg.','..n..']);G.drawImage(l,x-4+Math.sin(u*14)*5|0,y-18+u*14|0);G.globalAlpha=1;return}
+ G.globalAlpha=al;disc(G,a.x,a.y,.42,'#46234439');G.save();G.translate(x|0,(y-a.z|0)-h);G.scale(-a.dir,1);if(a.out&&a.k=='harinezu'){G.translate(0,h/2);G.rotate(-Math.round(u*16)*Math.PI/4);G.translate(0,-h/2)}G.drawImage(c,-(w>>1),0,w,h);G.restore();if(a.out&&a.k=='risu'){const n=pix(['.n.','nnn','ttt','.t.']),q=Math.min(1,u*2);G.drawImage(n,x+a.dir*(6+q*8)|0,y-6-Math.sin(q*Math.PI)*14|0)}if(!a.out){const top=y-a.z-h|0;if(!a.pal){const q=Math.round(Math.sin(mt*3+a.i));R4(OUT,x-3,top-9+q,6,6);R4('#ffd23f',x-2,top-8+q,4,4);R4('#fff3b0',x-2,top-8+q,1,2)}else if(a.love>mt||(mt+a.i*5)%23<2.2)G.drawImage(pix(ART.heart),x-3|0,top-9-Math.sin(mt*4)|0)}G.globalAlpha=1;if(!a.out&&al>.2)hits.push({x:x-w/2-7,y:y-(a.path?a.z:0)-h-9,w:w+14,h:h+15,mori:a})}])}
+function moriCatch(a){if(a.out)return;const first=!a.pal;a.out=.001;a.home=[a.x,a.y];a.run=moriRun(a);a.top=moriTop(a);{const t=a.run[0]-a.run[1];if(Math.abs(t)>.1)a.dir=t>0?1:-1}a.to=null;for(const o of mori)if(o.i==a.i)o.pal=true;didAdd('m:'+a.k);if(first){caughtAdd(moriKey(a.i));wallet().coins+=MORIYEN;keep();sparkles.push({at:performance.now(),pos:P(a.x,a.y,8),day:day.n});uiKey=''}const n=moriGot(),M=moriMax(),say={katatsumuri:'かたつむりが からに かくれた！',kasakaeru:'かさカエルが けろけろ びよーん！',karugamo:'カルガモが ぐわっ ぐわっ！',anaguma:'アナグマが のっしのっし！',okojo:'オコジョが するするっ！',shika:'しかが ぴょーん！',enaga:'シマエナガが ちゅりり！',hitsuji:'ひつじが めぇ〜！',kaeru:'カエルが びよーん！',risu:'リスが どんぐりを くれた！',tanuki:'たぬきが 葉っぱに ばけた！',harinezu:'ハリネズミが ころころころ！',usagi:'うさぎが ぴょんぴょん！',kitsune:'きつねが こーん！',tonakai:'トナカイが しゃんしゃん！',kame:'カメが ぺこり',araiguma:'アライグマが えへへ',kuroneko:'くろねこが にゃーん',kiji:'キジが ケーン！'}[a.k];toast(first?`${say}　＋${MORIYEN}円　${n<M?`なかよし ${n}/${M}匹`:'みんなと なかよしになった！'}`:say)}
 
 // ---- 押すと反応する物：木・ピアノ・タイムカード・ボールプール ----
 const tapT={piano:0,clock:0,pool:0,deco:0,sand:0},treeT=new Map();let leaves=[];
@@ -131,10 +170,10 @@ function tapDo(h){
  if(h.tree){if((treeT.get(h.tree)||0)>mt+.7)return;treeT.set(h.tree,mt+1.3);const{X,Y,b}=treeB(h.tree),C=leafCol(),front=FTREES.includes(h.tree);for(let i=0;i<14;i++)leaves.push({x:X+rnd(-20,20)*b,y:Y-rnd(18,38)*b,g:Y+rnd(-3,9),t:-rnd(0,.5),v:rnd(17,30),s:rnd(0,6),c:C[i%C.length],front});leaves=leaves.slice(-140);return}
  if(h.tap=='piano'?pianoBusy():h.tap=='pool'?poolBusy():false)return;if(h.tap=='sand')return sandDo();if(h.tap=='deco'){if(tapT.deco>mt+1.2)return;decoDo()}tapT[h.tap]=mt+{piano:1.8,clock:1.2,pool:1.2,deco:2.4}[h.tap]}
 // 木だけを、根元は動かさず上ほど大きく揺らす。背景は動かさない
-function treeDraw(t){const c=TSPR.get(t),{X,Y}=treeB(t),r=(treeT.get(t)||0)-mt;if(!c)return;if(r<=0||still){G.drawImage(c,X-40,Y-66);return}for(let i=0;i<72;i++){const up=Math.max(0,66-i)/56,o=Math.round(3*Math.sin((1.3-r)*17)*r/1.3*up**.8);G.drawImage(c,0,i,80,1,X-40+o,Y-66+i,80,1)}}
+function treeDraw(t){if(tyOn()&&!still)return tyTree(t);const c=TSPR.get(t),{X,Y}=treeB(t),r=(treeT.get(t)||0)-mt;if(!c)return;if(r<=0||still){G.drawImage(c,X-40,Y-66);return}for(let i=0;i<72;i++){const up=Math.max(0,66-i)/56,o=Math.round(3*Math.sin((1.3-r)*17)*r/1.3*up**.8);G.drawImage(c,0,i,80,1,X-40+o,Y-66+i,80,1)}}
 function outBuild(f){G.save();G.beginPath();G.rect(-BOX,-BOY,BGW,BGH);BUILD.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath();G.clip('evenodd');f();G.restore()}
-function swayBack(){if(still)return;const B=[...TREES.filter(t=>!roadTree(t)),YTREE];for(const t of B)if(treeT.get(t)>mt){const{X,Y}=treeB(t);outBuild(()=>{G.beginPath();G.rect(X-40,Y-66,80,72);G.clip();G.drawImage(BARE,X-40+BOX,Y-66+BOY,80,72,X-40,Y-66,80,72);for(const o of B){const q=treeB(o);if(Math.abs(q.X-X)<84&&Math.abs(q.Y-Y)<76)treeDraw(o)}})}}
-function drawFront(){if(still||!FTREES.some(t=>treeT.get(t)>mt)){G.drawImage(frontTrees,-380,90);return}G.drawImage(FBARE,-380,90);FTREES.forEach(treeDraw)}
+function swayBack(){if(tyOn())return tySway();if(still)return;const B=[...TREES.filter(t=>!roadTree(t)),YTREE];for(const t of B)if(treeT.get(t)>mt){const{X,Y}=treeB(t);outBuild(()=>{G.beginPath();G.rect(X-40,Y-66,80,72);G.clip();G.drawImage(BARE,X-40+BOX,Y-66+BOY,80,72,X-40,Y-66,80,72);for(const o of B){const q=treeB(o);if(Math.abs(q.X-X)<84&&Math.abs(q.Y-Y)<76)treeDraw(o)}})}}
+function drawFront(){if(still||!tyOn()&&!FTREES.some(t=>treeT.get(t)>mt)){G.drawImage(frontTrees,-380,90);return}G.drawImage(FBARE,-380,90);FTREES.forEach(treeDraw)}
 function leafTick(d){for(const l of leaves){l.t+=d;if(l.t>0&&l.y<l.g)l.y=Math.min(l.g,l.y+l.v*d);else if(l.t>0)l.e=(l.e||0)+d}leaves=leaves.filter(l=>!(l.e>1.6))}
 function drawLeaves(){const go=f=>{for(const l of leaves)if(l.front==f&&l.t>0){const down=l.y>=l.g,x=l.x+(still?0:Math.sin(Math.min(l.t,(l.t-(l.e||0)))*3+l.s)*4);G.globalAlpha=l.e>1?Math.max(0,1-(l.e-1)/.6):1;const w=!down&&Math.sin(l.t*6+l.s)>0?2:3;R4(l.c,x,l.y,w,down?2:5-w)}G.globalAlpha=1};if(leaves.some(l=>!l.front))outBuild(()=>go(false));go(true)}
 function furnDraw(f){if(f.tap=='deco'&&tapT.deco>mt){decoDraw(f,tapT.deco-mt);return}const r=f.tap?tapT[f.tap]-mt:0;let c=f.c,x=0,y=0;if(r>0&&!still){if(f.tap=='piano'){x=Math.round(Math.sin(mt*26)*Math.min(1,r));y=-(Math.sin(mt*13)>.2&&r>.4?1:0)}else if(f.tap=='pool')c=f.frames[Math.min(11,(1.2-r)*10|0)]}
@@ -246,8 +285,8 @@ for(const q of TAKA)ART[q[0]]=q[4].split('/');
 const takaS=()=>{const o=save.taka&&typeof save.taka=='object'?save.taka:{};return{n:o.n,s:Array.isArray(o.s)?o.s:[],inv:o.inv&&typeof o.inv=='object'?o.inv:{},last:Array.isArray(o.last)?o.last.filter(a=>TAKA.some(q=>q[0]==a)):[]}};
 const takaNum=a=>Math.max(0,+takaS().inv[a]||0),takaSum=()=>TAKA.reduce((n,q)=>n+takaNum(q[0]),0);
 let takaFly=null,takaPos=null;
-// 2分ごとに1つ（1日10分のときは約12秒ごと）。4回に3回は何か落ちている。めずらしい物は出にくい
-function takaNow(m){if(!day.walk||m<day.walk||m>=day.walkEnd)return null;const i=Math.floor((m-day.walk)/(game?10:2));if(hash(day.n,i,61)>.75)return null;const t=takaS();if(t.n===day.n&&t.s.includes(i))return null;
+// 2分ごとに1つ、4回に3回は何か落ちている。1日10分のときは、画面が開いている間を6つに分けて、そのうち3〜6回（1回 約8秒）。めずらしい物は出にくい
+function takaNow(m){if(!wkWin())return null;const i=game?Math.min(5,Math.floor(walkU(m)*6)):Math.floor((m-day.walk)/2);if(game?!pickN(6,3+(hash(day.n,9,61)*4|0),day.n*19+2).includes(i):hash(day.n,i,61)>.75)return null;const t=takaS();if(t.n===day.n&&t.s.includes(i))return null;
  const S1={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[seasonOf(day.m)],L=TAKA.filter(q=>q[2]==S1||q[2]=='いつも');let r=hash(day.n,i,62)*L.reduce((n,q)=>n+q[3],0);for(const q of L)if((r-=q[3])<0)return{i,q};return{i,q:L[0]}}
 function takaWalk(g,sc,park,m,ren){takaPos=null;const now=performance.now(),k=takaNow(m);
  if(k){const h=hash(day.n,k.i,63),x=park?36+h*228:mod(h*360-sc,360)-30,y=park?139:126,c=pix(ART[k.q[0]]),b=still?0:Math.round(Math.abs(Math.sin(mt*3))*2);g.fillStyle='rgba(40,30,60,.28)';g.fillRect(Math.round(x)-8,y-1,16,2);g.imageSmoothingEnabled=false;g.drawImage(c,Math.round(x)-c.width,y-c.height*2-b,c.width*2,c.height*2);

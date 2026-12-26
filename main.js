@@ -80,11 +80,13 @@ function look(a){const o={...a.o};if(a.umb)o.umb=a.umb;if(a.ren)o.eye=renEye(a);
   if(p=='support'&&a.u>=.9)dz-=beat==3||beat==4?1:0;
   if(o.act=='clap')pose='stand';
  }
+
+ if(a.kind=='sen'){pose=senMove(a,o,pose);if(o.sen)icon=null}
  return{o:{...o,pose,f:pose=='walk'||pose=='crawl'?f%4:0},icon,dz}}
 function put(c,sx,sy,flip){sx=Math.round(sx);sy=Math.round(sy);if(flip<0){G.save();G.translate(sx,0);G.scale(-1,1);G.drawImage(c,-20,sy-50);G.restore()}else G.drawImage(c,sx-20,sy-50)}
 function person(a){if(inYard(a)&&(a.kind=='kid'||a.kind=='sen')){G.save();G.beginPath();G.rect(-2000,-2000,4000,4000);for(const q of[YWALL,YHOLE]){q.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.closePath()}G.clip('evenodd');body(a);G.restore()}else body(a)}
 function body(a){const l=look(a),[sx,sy]=P(a.x,a.y,(a.z||0)+l.dz);if(!a.z&&a.pose!='pool'&&l.o.pose!='chair'){disc(G,a.x+.04,a.y+.04,.41,'#46234439');disc(G,a.x,a.y,.26,'#45284135')}
- const bob=a.kind=='kid'&&a.pose=='run'?(a.f*2|0)%2:0;put(human(l.o),sx+(l.o.balance?Math.round(2*Math.sin(a.gaitTime*Math.PI/.38)):0),sy-bob,a.dir);if(l.icon){const c=pix(ART[l.icon]);G.drawImage(c,sx+(a.dir>0?4:-11)|0,sy-17|0)}
+ const bob=a.kind=='kid'&&a.pose=='run'?(a.f*2|0)%2:0;(a.kind=='pass'&&tyOn()?tyPut:put)(human(l.o),sx+(l.o.balance?Math.round(2*Math.sin(a.gaitTime*Math.PI/.38)):0),sy-bob,a.dir);if(l.o.sen)senSteam(a,l.o.sen,sx,sy);if(l.icon){const c=pix(ART[l.icon]);G.drawImage(c,sx+(a.dir>0?4:-11)|0,sy-17|0)}
  hits.push({x:sx-9,y:sy-(a.kind=='kid'?26:38),w:18,h:a.kind=='kid'?27:39,a});if(a.ren)renPos=[sx,sy-(l.o.pose=='crawl'?20:l.o.pose=='sit'?22:28)]}
 function babe(k,sx,sy,flip,pose){const l=look({...k,pose:'stand'});put(human({...l.o,pose:pose||'sit',f:0}),sx,sy,flip);if(k.ren)renPos=[sx,sy-22]}
 const R4=(c,x,y,w,h)=>{G.fillStyle=c;G.fillRect(x|0,y|0,w,h)};
@@ -122,11 +124,11 @@ function parkedArt(c,u=0){const key=c+u;if(parkC[key])return parkC[key];const lp
  for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])q.drawImage(t,x,y);q.drawImage(a,0,0);return parkC[key]=o}
 function parkedStroller(k){const x=PARKX,y=parkY(k),[X,Y]=P(x,y);flat(G,x-.34,y-.38,.74,.8,'rgba(40,30,60,.22)');G.drawImage(parkedArt(strC(k),strU(k)),(X|0)-26,(Y|0)-44);hits.push({x:X-11,y:Y-32,w:22,h:37,str:k})}
 // 散歩の犬。リードは、傘と反対の手から首輪まで、少したるませて描く
-function dogDraw(p){const e=P(p.x,p.y),q=P(p.x+(p.back?.1:-.15),p.y+p.way*1.35),c=pix(ART.inu),b=(p.f|0)%2,D=p.back?1:-1;G.save();G.translate(q[0]|0,q[1]-c.height-b|0);if(p.back)G.scale(-1,1);G.drawImage(c,-6,0);G.restore();
+function dogDraw(p,D){const e=P(p.x,p.y),q=P(p.x+p.lx,p.y+p.ly),c=pix(ART.inu),b=(p.f|0)%2;G.save();G.translate(q[0]|0,q[1]-c.height-b|0);if(D>0)G.scale(-1,1);G.drawImage(c,-6,0);G.restore();
  const A=[e[0]+D*7,e[1]-11],B=[q[0]-D*1,q[1]-5-b];for(let i=0;i<=14;i++){const u=i/14;R4('#e5484d',A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u+Math.sin(u*Math.PI)*2.5,1,1)}R4('#e5484d',B[0]-1,B[1],2,2)}
 // 自転車：車輪・フレーム・ハンドル・前かごを描き、乗る人はハンドルを握ってペダルをこぐ。送り迎えの自転車は後ろに子ども用の座席つき
 const bkA=cvs(72,72),bkB=cvs(72,72);
-function bikeDraw(v,X,Y,d){const g=bkA.getContext('2d'),t=bkB.getContext('2d'),p=v.p,ride=v.ride,wet=wxNow()=='rain',o=wet?{...p.o,top:['#ffd23f','#4a9ad6','#e5706d'][v.k.id%3],hat:['#ffd23f','#4a9ad6','#e5706d'][v.k.id%3],top2:null}:p.o,col=['#e5484d','#3f74d6','#3fae5a','#f0b92e'][v.k.id%4],seat=!v.pass,a=ride&&!still?mt*7:.6;
+function bikeDraw(v,X,Y,d){const g=bkA.getContext('2d'),t=bkB.getContext('2d'),p=v.p,ride=v.ride,wet=wxNow()=='rain'&&!v.pass,o=wet?{...p.o,top:['#ffd23f','#4a9ad6','#e5706d'][v.k.id%3],hat:['#ffd23f','#4a9ad6','#e5706d'][v.k.id%3],top2:null}:p.o,col=['#e5484d','#3f74d6','#3fae5a','#f0b92e'][v.k.id%4],seat=!v.pass,a=ride&&!still?mt*7:.6;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,72,72);g.translate(36,56);
  const q=(u,s,z)=>[16*s+16*d*u,8*s-8*d*u-z],dot=(c,w,W=1,H=1)=>{g.fillStyle=c;g.fillRect(Math.round(w[0]),Math.round(w[1]),W,H)},line=(c,A,B,W=1,H=1)=>{for(let i=0;i<=24;i++)dot(c,[A[0]+(B[0]-A[0])*i/24,A[1]+(B[1]-A[1])*i/24],W,H)};
  const wheel=u=>{const c=q(u,0,6);for(let k=0;k<3;k++){const b=-a*1.4+k*Math.PI/3;line('#c3c8d4',q(u+.33*Math.cos(b),0,6+5*Math.sin(b)),q(u-.33*Math.cos(b),0,6-5*Math.sin(b)))}for(let i=0;i<72;i++){const b=i/72*6.284;dot('#343a4d',q(u+.38*Math.cos(b),0,6+6*Math.sin(b)),2,1)}dot('#f4f6fb',c,2,2)};
@@ -137,9 +139,10 @@ function bikeDraw(v,X,Y,d){const g=bkA.getContext('2d'),t=bkB.getContext('2d'),p
  const chair=()=>{for(let k=0;k<9;k++)line(k<2?'#4a5168':'#6c7690',q(-.86,-.16,12+k),q(-.86,.16,12+k));for(let i=0;i<=8;i++)line(i%4?'#5b6478':'#7c86a2',q(-.86+i*.05,-.16,12),q(-.86+i*.05,.16,12),1,2)};
  const leg=(s,ph)=>{const px=bb[0]+.16*Math.cos(ph),pz=6+3*Math.sin(ph),A=q(-.24,s,15),K=q(.12+.08*Math.cos(ph),s,12+1.8*Math.sin(ph)),B=q(px,s,pz+1);dot('#2b2f40',q(px-.06,s,pz-1),4,1);const c=s<0?mix(o.bot||'#5b7fc4',.78):o.bot||'#5b7fc4';line(c,A,K,4,3);line(c,K,B,3,3);line(o.shoe||'#fff6e6',q(px-.05,s,pz),q(px+.12,s,pz),2,2)};
  const top=o.top||'#f6c945',torso=()=>{const A=q(-.25,0,15),B=q(-.1,0,25);for(let i=0;i<=12;i++){const x=A[0]+(B[0]-A[0])*i/12,y=A[1]+(B[1]-A[1])*i/12;g.fillStyle=o.top2&&i%4>1?o.top2:top;g.fillRect(Math.round(x)-5,Math.round(y)-1,10,2);g.fillStyle='rgba(40,20,60,.16)';g.fillRect(Math.round(x)+(d>0?-5:3),Math.round(y)-1,2,2)}};
- const arm=s=>{const A=q(-.1,s*.9,24),E=q(.12,s*1.15,20.5),B=q(.33,s,21);const c=mix(top,s<0?.8:.92);line(c,A,E,3,2);line(c,E,B,2,2);dot(o.skin||'#ffd9b8',B,3,2)};
- if(d>0){wheel(F);basket();bars();if(ride){arm(-.26);leg(-.13,-a+Math.PI)}frame();if(ride){torso();arm(.26);leg(.13,-a)}wheel(R);if(seat)chair()}
- else{if(seat)chair();wheel(R);if(ride)leg(-.13,-a+Math.PI);frame();if(ride){torso();arm(-.26);leg(.13,-a)}wheel(F);bars();basket();if(ride)arm(.26)}
+ const neck=()=>{if(o.pw?.scarf){const B=q(-.1,0,24);dot(o.pw.scarf,[B[0]-5,B[1]-1],10,3);dot(o.pw.scarf,[B[0]-(d>0?5:-2),B[1]+1],3,5)}};
+ const arm=s=>{const A=q(-.1,s*.9,24),E=q(.12,s*1.15,20.5),B=q(.33,s,21);const c=mix(top,s<0?.8:.92);line(c,A,E,3,2);line(v.pass&&!o.sleeve?o.skin||'#ffd9b8':c,E,B,2,2);dot(o.skin||'#ffd9b8',B,3,2)};
+ if(d>0){wheel(F);basket();bars();if(ride){arm(-.26);leg(-.13,-a+Math.PI)}frame();if(ride){torso();neck();arm(.26);leg(.13,-a)}wheel(R);if(seat)chair()}
+ else{if(seat)chair();wheel(R);if(ride)leg(-.13,-a+Math.PI);frame();if(ride){torso();neck();arm(-.26);leg(.13,-a)}wheel(F);bars();basket();if(ride)arm(.26)}
  if(!ride)line('#5b6478',q(-.5,.02,6),q(-.42,.2,0));
  t.setTransform(1,0,0,1,0,0);t.globalCompositeOperation='source-over';t.clearRect(0,0,72,72);t.drawImage(bkA,0,0);t.globalCompositeOperation='source-in';t.fillStyle=OUT;t.fillRect(0,0,72,72);
  flat(G,v.vx-.22,v.vy-.95,.44,1.9,'rgba(40,30,60,.2)');
@@ -155,9 +158,9 @@ function vehicle(v){const face=v.ph>=4?(v.end<8?1:-1):(v.end<8?-1:1);const[sx,sy
   R4(OUT,X-8*d-(d<0?2:0),Y-27,10,2);R4(col,X-8*d-(d<0?1:0),Y-25,9,4);R4(OUT,X-8*d,Y-25,2,12);R4(OUT,X-10*d,Y-16,4,2);if(d>0)par()}
  if(riding&&wxNow()=='rain'&&v.car!='bike')brolly(sx,sy,p.o,-d)}
 // 傘：柄は体の横の手で持ち、布は頭のてっぺんより上に広げる（頭や体に重ねない）
-function brolly(x,y,o,d=1){x|=0;y|=0;d=d<0?-1:1;const{h=11,bh=7,lh=4,bw=9,top='#f6c945',skin='#ffd9b8'}=o,c='#f08c3a',X=x+d*((bw>>1)+4),rim=y-(h+bh+lh)-(o.hs=='bun'?9:o.hat?6:3),hy=y-lh-bh+4,mid=x+d*3;
+function brolly(x,y,o,d=1,c=o.umbC||'#f08c3a',hi=o.umbC?mix(c,1.2):'#ffb066'){if(tyFlip(x,y,o,d,c))return;x|=0;y|=0;d=d<0?-1:1;const{h=11,bh=7,lh=4,bw=9,top='#f6c945',skin='#ffd9b8'}=o,X=x+d*((bw>>1)+4),rim=y-(h+bh+lh)-(o.hs=='bun'?9:o.hat?6:3),hy=y-lh-bh+4,mid=x+d*3;
  R4(OUT,X-1,rim,3,hy-rim+3);R4('#eee',X,rim,1,hy-rim+2);
- [5,11,17,21,25,27].forEach((w,i)=>{const a=mid-(w>>1),v=rim-6+i;R4(OUT,a-1,v,w+2,1);R4(c,a,v,w,1);if(i)R4(mix(c,.86),d>0?a:mid+(w>>2),v,(w>>2)+1,1);if(i>1)R4('#ffb066',mid-1,v,3,1)});
+ [5,11,17,21,25,27].forEach((w,i)=>{const a=mid-(w>>1),v=rim-6+i;R4(OUT,a-1,v,w+2,1);R4(c,a,v,w,1);if(i)R4(mix(c,.86),d>0?a:mid+(w>>2),v,(w>>2)+1,1);if(i>1)R4(hi,mid-1,v,3,1)});
  R4(OUT,mid-2,rim-7,5,1);R4(OUT,mid,rim-9,1,2);R4(OUT,mid-14,rim,29,1);
  R4(OUT,d>0?x+(bw>>1):X-2,hy-1,6,5);R4(top,d>0?x+(bw>>1):X+1,hy,3,3);R4(skin,X-1,hy,3,3)}
 // いないいないばあハウス
@@ -210,8 +213,6 @@ function car(x,y,d,q,c){const w=1.35,E=q.L,at=(u,l)=>d>0?y+u:y+E-u-l,z=3+q.h,gla
   wallX(G,X,a+.12,a+l-.12,z+1,z+h-2,glass);for(let u=.75;u<l-.3;u+=.75)wallX(G,X,a+u,a+u+.1,z+1,z+h-2,mix(c,.72));wallY(G,a+l,x+.2,x+w-.2,z+1,z+h-2,glass)});
  if(q.mark)wallX(G,x+w,y+E/2-.25,y+E/2+.25,5,8,'#fff');
  if(q.lamp)box(G,x+w/2-.25,at(1.1,.25),z+q.top[2],.5,.25,3,q.lamp)}
-function traffic(L){const t=Date.now()/1000,m=tod(T),rr=rareNow().map(r=>r.k);for(const i of[0,1]){if(rr.some(k=>i?k=='shoubou'||ZKM[k]?.[3]=='road':k=='yakiimo'))continue;const s=(t+i*8)/19,n=Math.floor(s)%99991;if(hash(n,i,81)>(m<330||m>1320?.3:.75))continue;
-  const q=CARS[hash(n,i,82)*CARS.length|0],c=q.c[hash(n,i,83)*q.c.length|0],u=(s-Math.floor(s))*88,y=Math.round((i?-34+u:54-u)*8)/8,x=i?26.9:24.2;L.push([x+y+q.L/2+.7,()=>car(x,y,i?1:-1,q,c)])}}
 function futon(k,b){const[x,y]=b,c=['#3f9be0','#ee5f8a','#ffc42e','#5cb84f','#8f6fd6'][k.id%5];flat(G,x-.05,y-.05,1.2,1.95,'#cfd3df');flat(G,x,y,1.1,1.85,'#fff',2);flat(G,x+.2,y+.12,.7,.42,'#e6eefa',3);if(k.ren&&neo){box(G,x+.3,y+.95,2,.72,.62,5,c);box(G,x+.12,y+1.3,2,.6,.42,3,c);flat(G,x+.3,y+.95,.72,.18,'#fff',7);return}
  if(k.st=='in'&&k.pose=='sleep'){const[sx,sy]=P(x+.55,y+.42,4);const o={...k.o,pose:'head',mood:'sleep',f:0};delete o.hat;put(human(o),sx,sy+4,1);const br=((mt*.7+k.id)%2<1)?1:0;box(G,x+.06,y+.68,2,.98,1.12,3+br,c);flat(G,x+.06,y+.68,.98,.22,'#fff',5+br);if((mt*.4+k.id*.37)%3<1.6){const z=pix(ART.zzz);G.drawImage(z,sx+8|0,sy-20-((mt*3+k.id)%4)|0)}
   hits.push({x:sx-9,y:sy-10,w:18,h:22,a:k});if(k.ren){renPos=[sx,sy-13];hits.push({x:sx-32,y:sy-28,w:44,h:44,a:k})}}}
@@ -234,7 +235,7 @@ function drawSnack([x,y]){
 let sparkles=[];
 function catchVisit(h){
  if(!rareNow().some(r=>visitKey(r)===h.visit))return false;
- save.caught=[...(save.caught||[]).slice(-255),h.visit];
+ caughtAdd(h.visit);
  hits=hits.filter(q=>q.visit!==h.visit);
  sparkles.push({at:performance.now(),pos:h.center,day:day.n});
  uiKey='';
@@ -258,26 +259,27 @@ function drawSparkles(){
 }
 function draw(){const m=tod(T),w=wxNow(),dk=dark(),sn=w=='snow';const tk=dk.n>.6?'night':dk.dusk>.45?'dusk':'day';const shut=doorShut(),bk=day.m+'|'+sn+'|'+tk+'|'+shut;if(bk!=bgKey){bgKey=bk;drawBG(day.m,sn,tk,shut)}
  const W=Math.ceil(V.width/S)+1,HH=Math.ceil(V.height/S)+1;if(LO.width!=W||LO.height!=HH){LO.width=W;LO.height=HH}
- if(follow&&renPos){const ox=pad();cx+=(renPos[0]+ox-cx)*.07;cy+=(renPos[1]+(small()?($('p').classList.contains('shut')?0:innerHeight*.2*(devicePixelRatio||1)/S):10)-cy)*.07}
+ if(follow&&renPos&&!wkCam()){const ox=pad();cx+=(renPos[0]+ox-cx)*.07;cy+=(renPos[1]+(small()?($('p').classList.contains('shut')?0:innerHeight*.2*(devicePixelRatio||1)/S):10)-cy)*.07}
  const bx=W/2,by=HH/2;cx=Math.max(-BOX+bx,Math.min(BGW-BOX-bx,cx));cy=Math.max(-BOY+by,Math.min(BGH-BOY-by,cy));if(W>BGW)cx=BGW/2-BOX;if(HH>BGH)cy=BGH/2-BOY;
  const ox=Math.round(bx-cx),oy=Math.round(by-cy);view={ox,oy};G.setTransform(1,0,0,1,0,0);G.imageSmoothingEnabled=false;G.fillStyle=sn?'#e4edf5':'#a9d98a';G.fillRect(0,0,W,HH);G.translate(ox,oy);G.drawImage(BG,-BOX,-BOY);hits=[];tapHits();swayBack();const had=renPos;renPos=null;
  const on=lightsOn(),ph=phase(m),napT=!day.closed&&m>=day.nap-8&&m<day.napEnd+4;
  if(napT)for(const k of kids)futon(k,seat(k,beds));
  const L=[];for(const f of FURN)if(!(napT&&f.nap))L.push([f.k,()=>{furnDraw(f);if(ph=="snack"&&f.plate)drawSnack(f.plate);if(ph=="play"&&f.plate){if(day.ev)drawEvTable(f.plate,FURN.filter(q=>q.plate).indexOf(f)%2);else if(CRAFT.test(day.play))drawCraft(f.plate)}}]);
  [...NAPC,NAPD].forEach((p,i)=>sens.some(s=>s.st=='in'&&!s.path.length&&String(s.ph).startsWith('nap')&&BREAKS.some(b=>b[0]==s.pose)&&Math.hypot(s.x-p[0],s.y-p[1])<.3)&&L.push([p[0]+p[1]-.05,()=>chair(p[0],p[1],['#e5484d','#2f7fd0','#ffc21f','#3fae5a','#f0782b'][i])]));
- traffic(L);slotMachine(L);
+ traffic(L);slotMachine(L);deskTop(L);
  if(!napT)L.push([14.75,playHouse]);
- for(const k of kids){if((k.st=='in'&&k.pose!='sleep'&&k!==houseKid()&&!(k.pose=='tunnel'&&k.tin)&&!(k.pose=='ride'&&k.item))||k.st=='out')L.push([k.x+k.y+(k.pose=='pool'?(k.x<8?0:1.2):k.pose=='slide'?.9:0),()=>k.pose=='tunnel'&&k.st=='in'?tunnelPerson(k):person(k)])}
+ for(const k of kids){if((k.st=='in'&&k.pose!='sleep'&&k!==houseKid()&&!(k.pose=='tunnel'&&k.tin)&&!(k.pose=='ride'&&k.item)))L.push([k.x+k.y+(k.pose=='pool'?(k.x<8?0:1.2):k.pose=='slide'?.9:0),()=>k.pose=='tunnel'&&k.st=='in'?tunnelPerson(k):person(k)])}
  L.push([6.9,playTunnel]);
  for(const v of visits)if(v.type=='out'&&v.has=='k')L.push([v.k.x+v.k.y,()=>person(v.k)]);
  const carry=(a,k)=>{const[sx,sy]=P(a.x,a.y);const h=a.pose=='hold'?14:8;babe(k,sx+(a.pose=='hold'?a.dir*7:a.dir*3),sy-h,a.dir)};
- for(const s of sens)if(s.st=='in'||s.busy==2)L.push([s.x+s.y,()=>{person(s);const v=visits.find(v=>v.s==s&&v.has=='s');if(v)carry(s,v.k);if(s.tuck==2)carry(s,{...kids[0],o:{...kids[0].o,mood:'sleep'}})}]);
+ for(const s of sens)if(s.st=='in')L.push([s.x+s.y,()=>{person(s);const v=visits.find(v=>v.s==s&&v.has=='s');if(v)carry(s,v.k);if(s.tuck==2)carry(s,{...kids[0],o:{...kids[0].o,mood:'sleep'}})}]);
  for(const k of kids)if(k.parked)L.push([Math.max(31.01,PARKX+parkY(k)),()=>parkedStroller(k)]);
- for(const v of visits){if(v.car!='walk'&&(v.ride||v.parked||(v.ph==9&&!v.foot)))L.push([v.vx+v.vy,()=>vehicle(v)]);if(!v.ride)L.push([v.p.x+v.p.y,()=>{const q=v.p;person({...q,umb:wxNow()=='rain'&&q.x>18.6?1:0,id:50,pose:q.path.length?'go':q.pose});if(v.has=='p'||(v.car=='walk'&&v.has=='v'))carry(q,v.k);if(v.fold){const f=P(q.x,q.y);folded(v.k,f[0]+15*(q.dir||1),f[1]-3)}if(wxNow()=='rain'&&q.x>18.6)brolly(...P(q.x,q.y),q.o,q.dir)}])}
+ for(const v of visits){const n0=L.length,al=Math.min(1,Math.abs(v.end-v.p.y)/2.2);famDraw(L,v);if(v.car!='walk'&&(v.ride||v.parked||(v.ph==9&&!v.foot)))L.push([v.vx+v.vy,()=>vehicle(v)]);if(!v.ride)L.push([v.p.x+v.p.y,()=>{const q=v.p;person({...q,umb:wxNow()=='rain'&&q.x>18.6?1:0,id:50,pose:q.path.length?'go':q.pose});if(v.has=='p'||(v.car=='walk'&&v.has=='v'))carry(q,v.k);if(v.fold){const f=P(q.x,q.y);folded(v.k,f[0]+15*(q.dir||1),f[1]-3)}if(wxNow()=='rain'&&q.x>18.6)brolly(...P(q.x,q.y),q.o,q.dir)}]);
+  if(al<1)for(let i=n0;i<L.length;i++){const f=L[i][1];L[i][1]=()=>{if(al<=0)return;G.save();G.globalAlpha=al;f();G.restore()}}} // 道のはしでは、ふわっと現れて、ふわっと消える
  for(const i of items)if(!inHand(i))L.push([i.fly?60:i.x+i.y,()=>{if(giftMove(i))return;const c=pix(ART[i.art]),[x,y]=P(i.x,i.y,i.art=='awa'?0:Math.abs(Math.sin(mt*3))*(i.art=='ball'?9:1));if(i.art=='awa')for(let j=0;j<7;j++){const u=(mt*.35+j/7)%1;G.drawImage(pix(['.s.','s.s','.s.'],0),x+Math.sin(j*2+u*5)*14|0,y-u*36|0)}else G.drawImage(c,x-c.width/2|0,y-c.height|0)}]);
- for(const r of rareNow()){const[x,y,z]=rarePos(r);L.push([x+y+(z>12?40:0),()=>{const rows=r.k=='chou'?(mt*5%2<1?ART.chou:ART.chou2):ART[r.k],c=pix(rows),p=P(x,y,z),X=p[0]-c.width/2|0,Y=p[1]-c.height|0;const big=ZKM[r.k]?.[7]||['yakiimo','shoubou','santa','oni','yuki'].includes(r.k)?2:1;G.drawImage(c,p[0]-c.width*big/2|0,p[1]-c.height*big|0,c.width*big,c.height*big);const q=5;hits.push({x:X-q-(big-1)*c.width/2,y:p[1]-c.height*big-q,w:c.width*big+q*2,h:c.height*big+q*2,rare:r.k,visit:visitKey(r),center:[p[0],p[1]-c.height*big/2]})}])}
- for(const p of pass)L.push([p.x+p.y,()=>{if(p.type=='bike'){vehicle({pass:1,car:'bike',ride:true,ph:0,type:'in',end:p.way>0?-7:25,k:{id:p.id},p,vx:p.x,vy:p.y});return}if(p.type=='dog'&&p.back)dogDraw(p);person(wxNow()=='rain'?{...p,umb:p.type=='dog'?-1:1}:p);if(p.type=='pupil'){const[x,y]=P(p.x,p.y);if(p.back)R4(p.o.top2,x-4,y-17,9,8)}if(p.type=='dog'&&!p.back)dogDraw(p);if(wxNow()=='rain')brolly(...P(p.x,p.y),p.o,p.type=='dog'?-p.dir:p.dir)}]);
- evLayer(L);moriLayer(L);takaShelf(L);neoLayer(L);critters(L,w,dk);
+ for(const r of rareNow()){const[x,y,z]=rarePos(r);L.push([x+y+(z>12?40:0),()=>{const nd=RDRAW[r.k]?.(r);if(nd){const p=P(x,y,z),X=Math.round(p[0]-nd.ax),Y=Math.round(p[1]-nd.ay);G.drawImage(nd.c,X,Y);hits.push({x:X-3,y:Y-3,w:nd.c.width+6,h:nd.c.height+6,rare:r.k,visit:visitKey(r),center:[p[0],Y+nd.c.height/2]});return}const rows=r.k=='chou'?(mt*5%2<1?ART.chou:ART.chou2):ART[r.k],c=pix(rows),p=P(x,y,z),X=p[0]-c.width/2|0,Y=p[1]-c.height|0;const big=ZKM[r.k]?.[7]||['yakiimo','shoubou','santa','oni','yuki'].includes(r.k)?2:1;G.drawImage(c,p[0]-c.width*big/2|0,p[1]-c.height*big|0,c.width*big,c.height*big);const q=5;hits.push({x:X-q-(big-1)*c.width/2,y:p[1]-c.height*big-q,w:c.width*big+q*2,h:c.height*big+q*2,rare:r.k,visit:visitKey(r),center:[p[0],p[1]-c.height*big/2]})}])}
+ passLayer(L);
+ evLayer(L);moriLayer(L);takaShelf(L);neoLayer(L);walkLayer(L);critters(L,w,dk);
  L.push([31,()=>G.drawImage(PL,-160,140)]);L.push([40,drawFront]);for(const t of TREES)if(roadTree(t))L.push([t[0]+t[1],()=>treeDraw(t)]);L.push([12.5,sandDraw]);if(aiming&&aimAt)L.push([0,aimDraw]);
  L.sort((a,b)=>a[0]-b[0]).forEach(l=>l[1]());
  evAir(ph);pianoNotes();drawLeaves();
@@ -290,12 +292,13 @@ function draw(){const m=tod(T),w=wxNow(),dk=dark(),sn=w=='snow';const tk=dk.n>.6
  if(!on&&dk.n<.5){G.beginPath();BUILD.forEach((p,i)=>i?G.lineTo(...p):G.moveTo(...p));G.fillStyle='rgba(25,28,70,.42)';G.fill()}
  // falling things, only outside
  const S1=seasonOf(day.m),kind=w=='rain'?'rain':sn?'snow':S1=='spring'&&day.m<5?'petal':S1=='autumn'&&day.m>9?'leaf':dk.n>.8&&S1=='summer'?'fire':dk.n>.8&&w=='sunny'?'':'';
- if(kind){G.save();outer();G.clip('evenodd');const n=(kind=='rain'?.0016:kind=='snow'?.0012:.00022)*W*HH|0,t=still?3:performance.now()/1000;for(let i=0;i<n;i++){const a=hash(i,71),b=hash(i,72),v=kind=='rain'?260:kind=='snow'?22:kind=='fire'?0:16;let x=(a*W+(kind=='rain'?-t*40:Math.sin(t*(.6+b)+i)*8))%W,y=(b*HH+t*v*(.7+a*.6))%HH;if(x<0)x+=W;x-=ox;y-=oy;if(kind=='rain'){G.fillStyle='rgba(190,215,255,.75)';G.fillRect(x|0,y|0,1,6)}else if(kind=='fire'){G.globalAlpha=Math.max(0,Math.sin(t*1.3+i));G.fillStyle='#e8ff7a';G.fillRect(x|0,y|0,2,2);G.globalAlpha=1}else{G.fillStyle=kind=='snow'?'#fff':kind=='petal'?'#ffc4d6':['#e4702f','#f0b52e'][i%2];G.fillRect(x|0,y|0,2,kind=='snow'?2:1+(Math.sin(t*3+i)>0))}}G.restore()}
+ if(tyOn())tyAir(W,HH,ox,oy,outer);else if(kind){G.save();outer();G.clip('evenodd');const n=(kind=='rain'?.0016:kind=='snow'?.0012:.00022)*W*HH|0,t=still?3:performance.now()/1000;G.beginPath();for(let i=0;i<n;i++){const a=hash(i,71),b=hash(i,72),v=kind=='rain'?260:kind=='snow'?22:kind=='fire'?0:16;let x=(a*W+(kind=='rain'?-t*40:Math.sin(t*(.6+b)+i)*8))%W,y=(b*HH+t*v*(.7+a*.6))%HH;if(x<0)x+=W;x-=ox;y-=oy;if(kind=='rain')G.rect(x|0,y|0,1,6);else if(kind=='fire'){G.globalAlpha=Math.max(0,Math.sin(t*1.3+i));G.fillStyle='#e8ff7a';G.fillRect(x|0,y|0,2,2);G.globalAlpha=1}else{G.fillStyle=kind=='snow'?'#fff':kind=='petal'?'#ffc4d6':['#e4702f','#f0b52e'][i%2];G.fillRect(x|0,y|0,2,kind=='snow'?2:1+(Math.sin(t*3+i)>0))}}if(kind=='rain'){G.fillStyle='rgba(190,215,255,.75)';G.fill()}G.restore()}
  drawSparkles();dreamLayer(W,HH,ox,oy);
  // to screen, then crisp text
  VG.imageSmoothingEnabled=false;VG.drawImage(LO,0,0,W*S,HH*S);
  const d=devicePixelRatio||1,tag=(x,y,s,bg,fg,fs)=>{VG.font=`${fs*d}px DotGothic16,sans-serif`;const tw=VG.measureText(s).width+10*d,h=(fs+7)*d,X=(x+ox)*S-tw/2|0,Y=(y+oy)*S-h|0;if(dream?.box){const[bx,by]=dream.box,x0=(bx+ox)*S,y0=(by+oy)*S;if(X<x0+DW*S&&X+tw>x0&&Y<y0+DH*S&&Y+h>y0)return}VG.fillStyle=OUT;VG.fillRect(X-2*d,Y-2*d,tw+4*d,h+4*d);VG.fillStyle=bg;VG.fillRect(X,Y,tw,h);VG.fillStyle=fg;VG.textBaseline='middle';VG.textAlign='center';VG.fillText(s,X+tw/2,Y+h/2+d*.5)};
  const rf=S/d>=1.4?14:13;{const k=tunKid();if(k&&k.pk){const p=P(7.2,TUNY,k.ren?34:24);tag(p[0],p[1],'ばあ！','#fff','#b3262d',rf)}}{const k=houseKid(),p=P(4.7,9.9,k&&k.ren?66:50);if(k&&!napT){const c=(k.u-.7)%5;if(k.pk)tag(p[0],p[1],'ばあ！','#fff','#b3262d',rf);else if(c>1.5)tag(p[0],p[1],'いないいない…','#fff',OUT,rf)}}
+ for(const q of tyTags())tag(q[0],q[1],q[2],'#fff','#b3262d',rf);
  [['ひよこ組',0,3.5,'#ffd84a'],['りす組',0,10.6,'#f2a878'],['うさぎ組',12.2,7,'#ffb9c9']].forEach(q=>{const p=P(q[1],q[2],H+3);tag(p[0],p[1],q[0],q[3],OUT,rf)});
  if(day.closed){const p=P(18.2,8.9,20);tag(p[0],p[1],'おやすみ','#fff','#b3262d',14)}
  if(renPos&&neo?.say&&neo.st=='roll')tag(renPos[0],renPos[1]-3,neo.say,'#fff',OUT,18);
@@ -328,11 +331,11 @@ const WSE={spring:['ツバメがびゅーんと飛んだ。','花びらがほっ
 const PZN=[['yugu','遊具ひろば',['すべり台、先生といっしょに。','砂をにぎってにこにこ。']],['ike','池のほとり',['かもさんにごあいさつ。','お水をのぞきこんでる。']],['hana','花だん',['お花のまえでにこにこ。','ちいさい虫を見つけた。']],['hiroba','しばふひろば',['ボールをころころ、おいかけっこ。','しばふの上でごろごろ。']],['sl','汽車ひろば',['大きな汽車を見あげた。','「ぽっぽー！」のまね。']]];
 const mod=(a,b)=>((a%b)+b)%b;
 function walkScene(c){const N=WSC.length,r=Math.floor(c/N),o=pickN(N,N,day.n*13+r),z=pickN(N,N,day.n*13+r-1)[N-1];if(o[0]==z)[o[0],o[1]]=[o[1],o[0]];return WSC[o[mod(c,N)]]}
-function parkZone(m){const i=Math.max(0,Math.min(4,Math.floor((m-day.walk-14.4)/6.5)));return PZN[pickN(5,5,day.n*17)[i]]}
+function parkZone(m){const n=game?3:5,i=Math.max(0,Math.min(n-1,Math.floor((walkU(m)-.24)/.54*n)));return PZN[pickN(5,5,day.n*17)[i]]}
 const walkSc=u=>mt*14*(u>.5?-1:1);
-function drawWalk(){const m=tod(T),on=phase(m)=='walk';$('w').classList.toggle('on',on);if(!on||$('w').classList.contains('shut'))return;const u=(m-day.walk)/60,park=u>.24&&u<.78,S1=seasonOf(day.m),g=WG,W=300,F=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function drawWalk(){const m=tod(T),on=wkWin();$('w').classList.toggle('on',on);if(!on||$('w').classList.contains('shut'))return;const u=walkU(m),park=u>.24&&u<.78,S1=seasonOf(day.m),g=WG,W=300,F=(c,x,y,w,h)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
  const base=112,gy=base-14,sc=park?0:walkSc(u),zone=park?parkZone(m):walkScene(Math.floor((sc*.5+W/2)/62/6));
- $('wt').textContent=(park?'公園：':u<.5?'おさんぽ：':'かえり道：')+zone[1]+`　あと${Math.max(1,Math.ceil(day.walkEnd-m))}分`;const lines=[...zone[2],WSE[S1][Math.floor(mt/36)%2]],line=takaNow(m)?'あっ、なにか おちてる！　押してみて':lines[Math.floor(mt/9)%lines.length];if($('wc').textContent!=line)$('wc').textContent=line;
+ $('wt').textContent=(park?'公園：':u<.5?'おさんぽ：':'かえり道：')+zone[1]+`　あと${Math.max(1,Math.ceil(wkEnd()-m))}分`;const lines=[...zone[2],WSE[S1][Math.floor(mt/36)%2]],line=takaNow(m)?'あっ、なにか おちてる！　押してみて':lines[Math.floor(mt/9)%lines.length];if($('wc').textContent!=line)$('wc').textContent=line;
  const ic=(k,x,y,s=1,fl=1)=>{const c=pix(ART[k]);g.imageSmoothingEnabled=false;g.save();g.translate(Math.round(x),Math.round(y));g.scale(fl*s,s);g.drawImage(c,-(c.width>>1),-c.height);g.restore()};
  const sky={spring:['#bfe6fb','#fdeef4'],summer:['#7fcdf6','#d3f1ff'],autumn:['#a8d4f0','#fff0d8'],winter:['#c4dcec','#eef5fa']}[S1];F(sky[0],0,0,W,140);F(sky[1],0,56,W,42);
  const cl=(x,y,k=1)=>{F('#fff',x,y,26*k,6*k);F('#fff',x+5*k,y-4*k,14*k,5*k)};cl((40+mt*1.2)%340-30,18);cl((190+mt*.8)%340-30,30);if(S1=='summer'){cl((110+mt*.4)%380-60,46,2.2);cl((126+mt*.4)%380-60,34,1.6)}
@@ -391,14 +394,14 @@ function loadCode(t){t=t.normalize('NFKC').toUpperCase().replace(/[^0-9A-Z]/g,''
  else if(a.length==22){const q=a.slice(0,20);if(codeSum(q,1021)!=a[20]*32+a[21])return false;has=i=>q[i/5|0]>>i%5&1}
  else return false;
  RARE.forEach((r,i)=>{if(has(i)&&!save.found[r[0]])save.found[r[0]]='前'});keep();return true}
-let tab='ren',uiKey='',uiT=0;const TABS=[['ren','れん'],['gift','差し入れ'],['zukan','図鑑'],['time','時間'],['news','園だより']];
+let tab='ren',uiKey='',uiT=0;const TABS=[['ren','れん'],['gift','差し入れ'],['zukan','図鑑'],['time','時間'],['news','園だより'],['howto','あそび\nかた']];
 const el=(t,p={},...c)=>{const e=document.createElement(t);for(const k in p)k in e&&k!='list'?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...c);return e};
 const cv=(src,w,h,sx=0,sy=0,sw=src.width,sh=src.height,css='')=>{const c=el('canvas',{width:sw,height:sh});c.getContext('2d').drawImage(src,sx,sy,sw,sh,0,0,sw,sh);c.style.cssText=`width:${w}px;height:${h}px;${css}`;return c};
-TABS.forEach(([k,n])=>$('tabs').append(el('button',{role:'tab',id:'tab-'+k,textContent:n,onclick:()=>{if(mob){const same=tab==k&&!$('p').classList.contains('shut');$('p').classList.toggle('shut',same)}tab=k;uiKey='';ui(true)}})));
+TABS.forEach(([k,n])=>$('tabs').append(el('button',{role:'tab',id:'tab-'+k,textContent:n,onclick:()=>{if(mob){const same=tab==k&&!$('p').classList.contains('shut');$('p').classList.toggle('shut',same)}if(tab!=k)$('bd').scrollTop=0;tab=k;uiKey='';ui(true)}})));
 // 子どもを押した時に出す「いま何してる」
 function kidText(k){return k.pose=='tunnel'&&!k.tcrawl?'トンネルをぬけて にっこり':k.cry?'えーん、泣いちゃった':k.path.length&&k.rest>0?'ちょこんと座ってひと休み':k.st=='in'&&k.path.length&&k.pose=='go'&&!k.item&&k.goal!='run'?(k.cr?'ハイハイで移動中':k.ren?'よちよち歩いて移動中':'とことこ移動中'):k.txt||'きょろきょろ'}
-function renText(){const k=kids[0],m=tod(T);if(day.closed)return[day.closed,'おうちでのんびり'];if(k.st=='visit'){const v=visits.find(v=>v.k==k);return v&&v.type=='in'?['登園中。だっこで先生にタッチ',(k.par.papa?'パパ':'ママ')+'とベビーカーで来た']:['おむかえが来た！',(k.par2.papa?'パパ':'ママ')+'とベビーカーで帰る']}
- if(k.st=='away')return m<k.arr?['まだおうち',`${hm(k.arr)}に登園予定`]:['もう帰ったよ','きょうもよくあそんだ'];if(k.st=='walk')return['みんなとおさんぽ中',mob?'上の画面で見られる':small()?'下の画面で見られる':'左上の画面で見られる'];const r=k.x>=8?'うさぎ組':k.y<7?'ひよこ組':'りす組';return[k.cry?'えーん、泣いちゃった':k.path.length&&k.rest>0?'ちょこんと座ってひと休み':k.pose=='go'&&!k.item?(k.cr?'ハイハイで移動中':'よちよち歩いて移動中'):k.txt||'きょろきょろ',r+'のおへや']}
+function renText(){const k=kids[0],m=tod(T);if(day.closed)return[day.closed,'おうちでのんびり'];if(k.st=='visit'){const v=visits.find(v=>v.k==k);return v&&v.type=='in'?['登園中。だっこで先生にタッチ',(k.par.papa?'パパ':'ママ')+'とベビーカーで来た']:['おむかえが来た！',famName(k.par2)+'とベビーカーで帰る']}
+ if(k.st=='away')return m<k.arr?['まだおうち',`${hm(k.arr)}に登園予定`]:['もう帰ったよ','きょうもよくあそんだ'];if(k.st=='out')return[wk?.st=='back'||wk?.st=='in'?'おさんぽから ただいま':'おさんぽに出発',k.txt];if(k.st=='walk')return['みんなとおさんぽ中',mob?'上の画面で見られる':small()?'下の画面で見られる':'左上の画面で見られる'];const r=k.x>=8?'うさぎ組':k.y<7?'ひよこ組':'りす組';return[k.cry?'えーん、泣いちゃった':k.path.length&&k.rest>0?'ちょこんと座ってひと休み':k.pose=='go'&&!k.item?(k.cr?'ハイハイで移動中':'よちよち歩いて移動中'):k.txt||'きょろきょろ',r+'のおへや']}
 // 手に持っている間は、床のほうは描かない（2つに見えるのを防ぐ）
 const inHand=i=>i.kids.some(k=>k.item===i&&!k.path.length&&['sit','stand','cheer'].includes(k.pose)&&!!playProp(k));
 // 動く差し入れ：でんしゃと車は行ったり来たり、ふうせんは浮かぶ、あひるはゆらゆら、たいこははねる
@@ -425,7 +428,7 @@ function winGift(pool){const w=wallet(),left=pool.filter(a=>!hasGift(a));if(!lef
 const FOOD=['banana','milk','onigiri','ichigo','senbei','shokupan','yogurt','ringo'];
 let gmsg='押すと、れんくんだけに届く。オーボールは、投げる場所を選べる。';
 // いま渡せない時の返事。何をしていて、いつなら渡せるかを言う。渡せる時は空
-function whyNot(art){const m=tod(T),ph=phase(m),k=kids[0],ev=art=='oball'&&day.ev,ok=p=>p=='free'||p=='play'&&!ev;if(day.closed)return'きょうは園がおやすみ。また こんどね。';
+function whyNot(art){const m=tod(T),ph=wkOut()?'walk':phase(m),k=kids[0],ev=art=='oball'&&day.ev,ok=p=>p=='free'||p=='play'&&!ev;if(day.closed)return'きょうは園がおやすみ。また こんどね。';
  if(k.st!='in'&&ph!='walk'&&ph!='nap')return m<k.arr+2?`れんくんは まだおうち。${hm(k.arr)}ごろに来るよ。`:'れんくんは もう おうちに帰ったよ。また あしたね。';const up=day.napEnd+k.wake;if((ok(ph)||ph=='nap'&&m>up)&&k.pose!='sleep')return'';
  let x=Math.ceil(m);if(ph=='nap'&&m<=up)x=Math.ceil(up+.1);else while(x<1085&&!ok(phase(x)))x++;const when=x<1085?`おわったらね（${hm(x)}から）。`:'また あしたね。';
  return{meet:'いまは あさの会で おうた中だから、',play:`いまは ${day.ev?.n||day.play}の まっさいちゅうだから、`,lunch:'いまは 給食を もぐもぐ中だから、',nap:k.pose=='sleep'?'しーっ。いまは おひるね中だから、':'もうすぐ おひるねだから、',snack:'いまは おやつを もぐもぐ中だから、',walk:'いまは おさんぽ中だから、',end:'もうすぐ おむかえだから、',free:'まだ ねむねむだから、',closed:'園がしまってるから、'}[ph]+when}
@@ -442,16 +445,14 @@ function throwTap(X,Y){const[a,b]=floorAt(X,Y);if(a>8.2&&b<7&&a<18&&b>0)return t
  const x=Math.max(.3,Math.min(17.7,a)),y=Math.max(.3,Math.min(13.3,b)),room=roomOf(cell(x),cell(y)),ok=free(cell(x),cell(y))&&!inPool(x,y),to=ok?[x,y]:spotNear(x,y,room=='Y'?'C':room,(p,q)=>inPool(p,q)?30:0)||[x,y],k=kids[0];
  k.item=null;items=[{art:'oball',txt:'オーボールに むちゅう',x,y,x0:x,y0:y,x1:to[0],y1:to[1],at:mt,wait:mt+1.9,t:mt+160,kids:[],z:0,r:0}];didAdd('g:oball');gmsg='オーボールを ぽーん！';toast('ぽーん！');uiKey='';ui(true)}
 function toggle(n,v,f){return el('button',{className:'tg',role:'switch','aria-checked':String(v),onclick:()=>{f(!v);uiKey='';ui(true)}},n,el('i'))}
-const icon=(k,s=2)=>{const c=k=='oball'?oballArt(0):pix(ART[k]);const z=Math.min(s,34/c.width,30/c.height);return cv(c,c.width*z,c.height*z)};
-// 時計の選び方：1日10分／本当の時間
-function setClock(g,t){try{localStorage.setItem('ren-v2-hoiku-clock',g?'game':'live')}catch(e){}game=g;live=!g;speed=1;T=t;day=null;moriDay=-1;nightFade(false);snap();uiKey='';ui(true)}
+const icon=(k,s=2)=>{const c=k=='oball'?oballArt(0):RDRAW[k]?.(null)?.c||pix(ART[k]);const z=Math.min(s,34/c.width,30/c.height);return cv(c,c.width*z,c.height*z)};
 const yo=el('div',{id:'yo',style:'position:fixed;inset:0;background:#141a33;opacity:0;pointer-events:none;transition:opacity 2.5s;z-index:2'});document.body.append(yo);
-function nightFade(v){const o=v?'1':'0';if(yo.style.opacity!=o)yo.style.opacity=o}
-function goTime(t){if(live){game=true;day=null;moriDay=-1}live=false;nightFade(false);T=t;snap();uiKey='';ui(true)}
-function ui(force){evNotice();const m=tod(T),d=D(T);$('date').textContent=`${d.getUTCMonth()+1}月${d.getUTCDate()}日(${'日月火水木金土'[d.getUTCDay()]})`;$('clk').textContent=hm(m).padStart(5,'0');$('wx').textContent=WXN[wxNow()]+'　'+day.w.high+'°/'+day.w.low+'°';
+function nightFade(v){const o=v?'1':'0';yo.style.transitionDuration=fast?'.8s':'2.5s';if(yo.style.opacity!=o)yo.style.opacity=o}
+function goTime(t){nightFade(false);T=closed(t)?gameMorning(dnum(t)):t;snap();gdSave();uiKey='';ui(true)}
+function ui(force){evNotice();const m=tod(T),d=D(T);$('date').textContent=`${d.getUTCMonth()+1}月${d.getUTCDate()}日(${'日月火水木金土'[d.getUTCDay()]})`;{const s=sceneName(),h=hm(Math.floor(m/10)*10),w=wxName(wxNow());$('scn').textContent=s;$('tm').textContent=h;$('wx').textContent=w;$('clk').setAttribute('aria-label',`${s}　${h}　${w}`)}
  TABS.forEach(([k])=>$('tab-'+k).setAttribute('aria-selected',String(k==tab&&!(mob&&$('p').classList.contains('shut')))));const rt=renText(),dl=diary(m);
- const key=[tab,day.n,tab=='ren'?dl.length+rt[0]+rt[1]+follow+tagOn+renEye(kids[0]):tab=='gift'?gmsg+(wallet().gifts||[]).length:tab=='zukan'?Object.keys(save.found).length+rareNow().length+'t'+takaSum():tab=='news'?day.w.am+day.w.real+moriGot():'x'+speed+live+game].join('|');
- if(tab=='time'&&$('sl')&&document.activeElement!=$('sl'))$('sl').value=m;if(key==uiKey||(!force&&document.activeElement?.id=='ci'))return;uiKey=key;const B=$('bd'),st=B.scrollTop;const A=document.activeElement?.id;B.replaceChildren();
+ const key=[tab,day.n,tab=='ren'?dl.length+rt[0]+rt[1]+follow+tagOn+renEye(kids[0]):tab=='gift'?gmsg+(wallet().gifts||[]).length:tab=='zukan'?Object.keys(save.found).length+rareNow().length+'t'+takaSum():tab=='news'?moriGot():'x'+fast].join('|');
+ if(key==uiKey||(!force&&document.activeElement?.id=='ci'))return;uiKey=key;const B=$('bd'),st=B.scrollTop;const A=document.activeElement?.id;B.replaceChildren();
  if(tab=='ren'){const k=kids[0];B.append(el('div',{id:'now'},cv(human({...k.o,eye:renEye(k),pose:'stand'}),64,83,7,15,27,37),el('div',{},el('b',{textContent:rt[0]}),el('small',{textContent:rt[1]}))),
    toggle('れんカメラ（追いかける）',follow,v=>{follow=v}),toggle('「れん」の名札',tagOn,v=>{tagOn=v}));
   B.append(el('h2',{textContent:'きょうのれん'}));const ol=el('ol');[...dl].reverse().forEach(l=>ol.append(el('li',{},el('span',{textContent:hm(l[0])}),l[1])));B.append(dl.length?ol:el('p',{className:'mu',textContent:day.closed?'きょうは園がおやすみ。':'まだ登園まえ。'}));}
@@ -460,22 +461,23 @@ function ui(force){evNotice();const m=tod(T),d=D(T);$('date').textContent=`${d.g
   const ci=el('input',{id:'ci',maxLength:40,placeholder:'番号','aria-label':'セーブ番号を入れる',autocomplete:'off',style:'width:100%;min-height:44px;border:2px solid #26304f;padding:4px 8px;font-size:16px;text-transform:uppercase'});
   takaPanel(B);
   B.append(el('h2',{textContent:'セーブ'}),el('p',{className:'mu',style:'margin:0 0 6px',textContent:'図鑑は自動で保存される。機種変や、もし消えたときは、この番号を入れると元にもどる。服とコインは「着せ替え」の「保存」から。'}),el('div',{id:'code',style:'font-size:18px;letter-spacing:.06em;text-align:center;background:#d9effb;padding:6px;margin-bottom:8px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text',textContent:saveCode()}),el('div',{style:'display:grid;grid-template-columns:1fr 96px;gap:6px'},ci,el('button',{id:'cb',className:'bt',textContent:'もどす',onclick:()=>{if(loadCode(ci.value)){uiKey='';ui(true);toast('図鑑をもどした！')}else toast('番号がちがうみたい')}})))}
- if(tab=='time'){const g=el('div',{className:'g g4'});[[1,'ふつう'],[10,'10倍'],[60,'60倍'],[300,'300倍']].forEach(([v,n])=>g.append(el('button',{id:'s'+v,textContent:n,'aria-pressed':String(!game&&speed==v),onclick:()=>{speed=v;if(game||v>1){live=false;game=false;day=null;moriDay=-1;nightFade(false);snap()}uiKey='';ui(true)}})));
-  const sl=el('input',{id:'sl',type:'range',min:0,max:1439,value:m,'aria-label':'時刻'});sl.oninput=()=>{if(live){game=true}live=false;nightFade(false);T=day.n*DAY+sl.value*MIN;snap();$('clk').textContent=hm(tod(T)).padStart(5,'0')};
+ if(tab=='time'){const sp=el('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:6px'});[[false,'ふつう'],[true,'はやおくり']].forEach(([v,n])=>sp.append(el('button',{id:v?'sfast':'snorm',className:'bt'+(fast==v?' on':''),'aria-pressed':String(fast==v),textContent:n,onclick:()=>{fast=v;uiKey='';ui(true)}})));
   const j=el('div',{className:'g g4'});[['登園',538],['給食',700],['おひるね',day.nap+15],['おむかえ',1077]].forEach(q=>j.append(el('button',{textContent:q[0],id:'j'+q[1],onclick:()=>goTime(day.n*DAY+q[1]*MIN)})));if(day.ev)j.append(el('button',{textContent:'行事',id:'jev',onclick:()=>goTime(day.n*DAY+605*MIN)}));if(day.walk&&!day.closed)j.append(el('button',{textContent:'おさんぽ',id:'jw',onclick:()=>goTime(day.n*DAY+(day.walk+1)*MIN)}));
   const mo=el('div',{className:'g g6'});for(let i=1;i<=12;i++)mo.append(el('button',{id:'m'+i,textContent:i+'月','aria-pressed':String(i==day.m),onclick:()=>{const y=D(T).getUTCFullYear();let t=Date.UTC(y,i-1,{12:22,1:12,2:2}[i]||14);while(closed(t))t+=DAY;goTime(t+tod(T)*MIN)}}));
-  B.append(el('h2',{textContent:'時計'}),el('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:6px'},el('button',{id:'gameb',className:'bt'+(game?' on':''),'aria-pressed':String(game),textContent:'1日10分',onclick:()=>setClock(true,gameMorning(realN()))}),el('button',{id:'nowb',className:'bt'+(live?' on':''),'aria-pressed':String(live),textContent:'本当の時間',onclick:()=>setClock(false,jst())})),el('p',{className:'mu',style:'margin:6px 0 0',textContent:game?'朝から始まり、夜のあとは次の朝へ。':live?'本当の時計と同じ。':'早送りで見ているところ。'}),el('h2',{textContent:'早送り'}),g,el('h2',{textContent:'時刻'}),sl,j,el('h2',{textContent:'季節（月）'}),mo)}
+  B.append(el('h2',{textContent:'はやさ'}),sp,el('h2',{textContent:'見たいところへ'}),j,el('h2',{textContent:'季節（月）'}),mo,el('p',{className:'mu',textContent:'とじても、つぎは この日の つづきから。季節は 毎年 ぐるぐる めぐる。'}))}
  if(tab=='news'){if(!day.closed){const s=el('div',{id:'sn'});sens.forEach((t,i)=>s.append(el('div',{},cv(human({...t.o,pose:'stand'}),60,87,6,7,28,45),['ひよこ','りす','うさぎ','うさぎ'][i])));B.append(el('h2',{textContent:'きょうの先生'}),s)}
-  const q=[['天気',`午前 ${WXN[day.w.am]}、午後 ${WXN[day.w.pm]}`],...(day.closed?[['園',day.closed]]:[['おさんぽ',day.walk?`${hm(day.walk)}〜${hm(day.walkEnd)}`:day.ev?'行事のため お休み':'お部屋あそびに変更'],...(day.walk?[]:[[day.ev?'行事':'あそび',day.play+(day.ev?'　10:00〜':'')]]),['給食',day.menu],['おひるね',`${hm(day.nap)}〜${hm(day.napEnd)}`],['おやつ',`${hm(day.snack)}　${day.snackN}`]]),['外の動物',`${moriGot()}/${moriMax()}匹と なかよし。はじめて押すと${MORIYEN}円`]];const dd=el('dl');q.forEach(r=>dd.append(el('dt',{textContent:r[0]}),el('dd',{textContent:r[1]})));B.append(dd,day.w.real?el('p',{className:'mu'},'天気：',el('a',{href:'https://open-meteo.com/',target:'_blank',rel:'noopener',textContent:'Open-Meteo'}),'（本物の練馬区の予報）'):el('p',{className:'mu',textContent:'天気は季節に合わせたおまかせ。'}),evCal())}
- B.scrollTop=st;if(A&&$(A)&&A!='sl')$(A).focus({preventScroll:true})}
+  const q=[['天気',day.typhoon?'1日中 たいふう':`午前 ${WXN[day.w.am]}、午後 ${WXN[day.w.pm]}`],...(day.closed?[['園',day.closed]]:[['おさんぽ',day.walk?`${hm(day.walk)}〜${hm(day.walkEnd)}`:day.ev?'行事のため お休み':day.w.am=='sunny'?'きょうは お部屋あそびの日':'お部屋あそびに変更'],...(day.walk?[]:[[day.ev?'行事':'あそび',day.play+(day.ev?'　10:00〜':'')]]),['給食',day.menu],['おひるね',`${hm(day.nap)}〜${hm(day.napEnd)}`],['おやつ',`${hm(day.snack)}　${day.snackN}`]]),['外の動物',`${moriGot()}/${moriMax()}匹と なかよし。はじめて押すと${MORIYEN}円`]];if(tyOn())tyNews(q);const dd=el('dl');q.forEach(r=>dd.append(el('dt',{textContent:r[0]}),el('dd',{textContent:r[1]})));B.append(dd,evCal())}
+ if(tab=='howto')howtoPanel(B);
+ B.scrollTop=st;if(A&&$(A))$(A).focus({preventScroll:true})}
 // 1年の行事。押すとその日の10時へ
 function evCal(){const y=D(T).getUTCFullYear(),g=el('div',{className:'g g3'});for(let i=1;i<=12;i++){const a=evDate(y,i);g.append(el('button',{id:'ev'+i,'aria-pressed':String(!!day.ev&&day.m==i),onclick:()=>goTime(Date.UTC(y,i-1,a)+605*MIN)},el('small',{style:'display:block',textContent:i+'/'+a}),EVENTS[i].s))}
- return el('div',{},el('h2',{textContent:y+'年の行事'}),g,el('p',{className:'mu',textContent:'押すと、その日の行事を見に行ける。「時間」の「1日10分」を押すと今日に帰ってくる。'}))}
+ return el('div',{},el('h2',{textContent:'1年の行事'}),g,el('p',{className:'mu',textContent:'押すと、その日の行事を見に行ける。そのあとは、その日から つづく。'}))}
 const modeName=v=>v?'携帯版モード中':'PCモード中';
 function setMob(v,boot){mob=v;document.body.classList.toggle('mob',v);const b=$('mb');b.setAttribute('aria-pressed',String(v));b.setAttribute('aria-label',`いま ${modeName(v)}（押すと${v?'PCモード':'携帯版モード'}に切りかわる）`);b.title=b.getAttribute('aria-label');b.dataset.m=v?'携帯版':'PC';$('p').classList.toggle('shut',v||innerWidth<=760);$('fold').textContent=$('p').classList.contains('shut')?'▼':'▲';home();follow=v||innerWidth<=760;uiKey='';if(!boot){try{localStorage.setItem('ren-v2-hoiku-view',v?'1':'0')}catch(e){}ui(true);toast('いま '+modeName(v))}}
 $('evn').onclick=()=>{$('p').classList.remove('shut');$('fold').textContent='▲';tab='news';uiKey='';ui(true);$('bd').scrollTop=9999};
 $('mb').onclick=()=>setMob(!mob);
-$('dp').onclick=()=>goTime(T-DAY);$('dn').onclick=()=>goTime(T+DAY);
+// 前・次の開園日へ
+const stepDay=s=>{let n=day.n+s;while(closed(n*DAY))n+=s;goTime(n*DAY+tod(T)*MIN)};$('dp').onclick=()=>stepDay(-1);$('dn').onclick=()=>stepDay(1);
 $('fold').onclick=()=>{const s=$('p').classList.toggle('shut');$('fold').textContent=s?'▼':'▲'};$('wf').onclick=()=>{const s=$('w').classList.toggle('shut');$('wf').textContent=s?'＋':'－'};
 let tt;function toast(s){$('toast').textContent=s;$('toast').style.display='block';clearTimeout(tt);tt=setTimeout(()=>$('toast').style.display='none',2600)}
 // ---- pointer ----
@@ -489,23 +491,9 @@ V.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)};V.onkeydown=e=>{const k=
 $('zi').onclick=()=>zoom(1);$('zo').onclick=()=>zoom(-1);$('zh').onclick=()=>{follow=false;uiKey='';home();if(small())S=Math.max(1,Math.floor(innerWidth*devicePixelRatio/540))};
 // ---- run ----
 let lt=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min((t-lt)/1000,2);if(t-lt<30)return;lt=t;
- if(live){const n=jst();if(Math.abs(n-T)>9e4){T=n;snap()}else T=n}else if(game)gameStep(dt);else T+=dt*1000*speed;tick(dt);draw();drawWalk();if((uiT+=dt)>.25){uiT=0;ui()}}
-function start(s){size();setMob(mob,true);if(s?.tab)tab=s.tab;if(s&&s.live===false){T=s.T;speed=s.speed||1;game=s.game!==false&&speed==1}else{let c;try{c=localStorage.getItem('ren-v2-hoiku-clock')}catch(e){}if(c=='live'||s?.live){live=true;game=false;T=jst()}else T=gameMorning(realN())}snap();ui(true);requestAnimationFrame(frame)}
-// ---- 本物の天気（Open-Meteo）。取れないときは、おまかせ天気のまま ----
-const WXURL='https://api.open-meteo.com/v1/forecast?latitude=35.74&longitude=139.66&hourly=weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Asia/Tokyo';
-const wxKind=c=>c<=2?'sunny':c<=48?'cloudy':(c>=71&&c<=77)||c==85||c==86?'snow':'rain';
-function wxHalf(codes){const n={sunny:0,cloudy:0,rain:0,snow:0};codes.forEach(c=>n[wxKind(c)]++);if(n.rain+n.snow>=2)return n.snow>=n.rain?'snow':'rain';return n.sunny>=n.cloudy?'sunny':'cloudy'}
-function wxParse(j){const o={},H=j.hourly,Y=j.daily;Y.time.forEach((d,i)=>{const pick=(a,b)=>H.weather_code.filter((c,k)=>Number.isFinite(c)&&H.time[k].slice(0,10)==d&&+H.time[k].slice(11,13)>=a&&+H.time[k].slice(11,13)<b),am=pick(7,12),pm=pick(12,19),hi=Y.temperature_2m_max[i],lo=Y.temperature_2m_min[i];if(am.length&&pm.length&&Number.isFinite(hi)&&Number.isFinite(lo))o[d]={am:wxHalf(am),pm:wxHalf(pm),high:Math.round(hi),low:Math.round(lo)}});return o}
-function wxPut(o){Object.assign(WXD,o);const a=wxDay(T),b=day?.w;if(b&&['am','pm','high','low','real'].some(k=>a[k]!==b[k])){makeDay(T);snap();dayChanged();ui(true)}}
-let wxAt=0;try{const c=JSON.parse(localStorage.getItem('ren-v2-wx')||'null');if(c&&Date.now()-c.t<864e5){Object.assign(WXD,c.d);wxAt=c.t}}catch(e){}
-async function wxLoad(){if(Date.now()-wxAt<108e5)return;try{const r=await fetch(WXURL);if(!r.ok)return;const o=wxParse(await r.json());if(!Object.keys(o).length)return;wxAt=Date.now();try{localStorage.setItem('ren-v2-wx',JSON.stringify({t:wxAt,d:o}))}catch(e){}wxPut(o)}catch(e){}}
-setTimeout(wxLoad,0);setInterval(wxLoad,18e5);
+ for(let i=fast?3:1;i--;){gameStep(dt);tick(dt)}draw();drawWalk();if((uiT+=dt)>.25){uiT=0;ui()}}
+function start(s){size();setMob(mob,true);if(s?.tab)tab=s.tab;T=s&&s.live===false&&s.game!==false&&!(s.speed>1)&&Number.isFinite(s.T)?s.T:gdBack();live=false;speed=1;game=true;if(closed(T))T=gameMorning(dnum(T));snap();gdSave();ui(true);requestAnimationFrame(frame)}
 window.claude?.hot?.snapshot?.(()=>({tab,live,T,speed,game}));window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
 document.fonts?.load('14px DotGothic16','れん').catch(()=>{});
 (async()=>{const db=await window.claude?.use?.('db');if(!db)return;
- try{const s=await db.doc('save/v2').get();if(s.exists){const v=s.data();const a=save.found,b=v.found&&typeof v.found=='object'?v.found:{};save={...save,caught:[...new Set([...(v.caught||[]),...(save.caught||[])])].slice(-256),eye:0,found:{...a,...b}}}if(!s.metadata?.fromCache)dbh=db;uiKey=''}catch(e){}
- try{db.collection('weather').onSnapshot(q=>{let ch=false;q.docs.forEach(x=>{const v=x.data();if(v&&typeof v.date=='string'){WXD[v.date]={am:v.am,pm:v.pm,high:Number(v.high),low:Number(v.low)};ch=true}});if(ch&&JSON.stringify(wxDay(T))!=JSON.stringify(day.w)){const k=visits.length;makeDay(T);snap();dayChanged();ui(true)}},()=>{})}catch(e){}})();
-
-
-
-
+ try{const s=await db.doc('save/v2').get();if(s.exists){const v=s.data();const a=save.found,b=v.found&&typeof v.found=='object'?v.found:{};save={...save,caught:[...new Set([...(v.caught||[]),...(save.caught||[])])].slice(-256),eye:0,found:{...a,...b}}}if(!s.metadata?.fromCache)dbh=db;uiKey=''}catch(e){}})();

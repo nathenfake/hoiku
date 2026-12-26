@@ -66,7 +66,7 @@ function rebuildFurniture(month){
  add(13.1,7.9,1.7,.9,24,g=>{poly(g,[P(13.1,7.9,16),P(14.8,7.9,0),P(14.8,8.8,0),P(13.1,8.8,16)],'#ffd23f');poly(g,[P(13.1,8.8,0),P(14.8,8.8,0),P(13.1,8.8,16)],'#e0a92c');poly(g,[P(13.1,8.8,16),P(14.8,8.8,0),P(14.8,8.8,3),P(13.1,8.8,20)],'#ff8f70')},{k:22});
  table(13.1,11.7,2,1,'#ffd9e2');
  // staff table
- run(16.2,12.5,1.6,.9,24,(g,x,y,w,d,i)=>{box(g,i?x+w-.2:x+.05,y+.05,0,.12,.12,8,'#8d93a5');box(g,x,y,8,w,d,2,'#f3efe6');if(i)box(g,x+w-.2,y+d-.2,0,.12,.12,8,'#8d93a5');else box(g,x+.05,y+d-.2,0,.12,.12,8,'#8d93a5');if(!i){box(g,x+.2,y+.35,10,.5,.35,1,'#6c7488');wallY(g,y+.35,x+.2,x+.7,11,17,'#4a5268');wallY(g,y+.35,x+.27,x+.63,12,16,'#8fd0f5')}else{const c=pix(ART.cup),p=P(x+.4,y+.5,10);g.drawImage(c,p[0]-3,p[1]-5)}});
+ run(16.2,12.5,1.6,.9,24,(g,x,y,w,d,i)=>{box(g,i?x+w-.2:x+.05,y+.05,0,.12,.12,8,'#8d93a5');box(g,x,y,8,w,d,2,'#f3efe6');if(i)box(g,x+w-.2,y+d-.2,0,.12,.12,8,'#8d93a5');else box(g,x+.05,y+d-.2,0,.12,.12,8,'#8d93a5');/* ノートパソコンとコップは teachers.js の deskTop が描く */});
  // F shoe shelves (L) + E time clock
  const cubby=(x,y,w,d,i,ax)=>g=>{};
  run(16.1,7.15,1.8,.5,18,(g,x,y,w,d,i)=>{box(g,x,y,0,w,d,15,'#f0cb95');for(let r=0;r<3;r++)for(let q=0;q<3;q++){wallY(g,y+d,x+.06+q*.3,x+.3+q*.3,1+r*5,5+r*5,'#94683c');wallY(g,y+d,x+.1+q*.3,x+.25+q*.3,1+r*5,3+r*5,cols[(q+r*2+i)%6])}});
@@ -128,7 +128,7 @@ function drawBG(month,snow,tod,shut,bare){if(!bare){drawBG(month,snow,tod,shut,1
  // road & sidewalk on the right
  const Y0=-40,Y1=50,rd=sn?'#8b93a5':'#6a7086';
  flat(g,20.4,Y0,3,Y1-Y0,sn?'#f0f4f8':'#e3ddd2');for(let y=Y0;y<Y1;y+=1)flat(g,20.4,y,3,.06,sn?'#d9e3ec':'#cfc7ba');
- flat(g,23.4,Y0,.25,Y1-Y0,'#b9bdc8');flat(g,23.65,Y0,5.2,Y1-Y0,rd);for(let y=Y0;y<Y1;y+=2.4)flat(g,26.15,y,.18,1.3,'#fff');flat(g,28.85,Y0,.25,Y1-Y0,'#b9bdc8');flat(g,29.1,Y0,2.4,Y1-Y0,sn?'#f0f4f8':'#e3ddd2');
+ flat(g,23.4,Y0,.25,Y1-Y0,'#b9bdc8');flat(g,23.65,Y0,5.2,Y1-Y0,rd);for(let y=Y0;y<Y1;y+=2.4)if(y<14||y>18.5)flat(g,26.15,y,.18,1.3,'#fff');flat(g,28.85,Y0,.25,Y1-Y0,'#b9bdc8');flat(g,29.1,Y0,2.4,Y1-Y0,sn?'#f0f4f8':'#e3ddd2');
  for(let i=0;i<6;i++)flat(g,23.9+i*.85,15.5,.45,2.4,'#fff');
  // ベビーカー置き場（建物と歩道のあいだ）
  flat(g,19.1,10.75,1.3,3.45,sn?'#e3eaf2':'#cfc6b6');flat(g,19.16,10.81,1.24,3.33,sn?'#f3f7fb':'#ece4d6');for(let i=1;i<3;i++)flat(g,19.16,10.75+i*1.15,1.24,.05,sn?'#dbe4ee':'#d6ccbb');
@@ -233,7 +233,7 @@ function drawBG(month,snow,tod,shut,bare){if(!bare){drawBG(month,snow,tod,shut,1
 const YDOOR=[14.4,15.12];
 // 奥の壁。お庭にいる子が壁のうしろに隠れるように切り抜く（ドアの開口は見える）
 const YWALL=[P(8,7,0),...[0,1,2,3,4].flatMap(i=>[P(8+i*.5,6.7,9+i*8),P(8.5+i*.5,6.7,9+i*8)]),P(10.5,6.7,H),P(18.2,6.7,H),P(18.2,7,0)],YHOLE=[P(YDOOR[0],7,0),P(YDOOR[1],7,0),P(YDOOR[1],7,32),P(YDOOR[0],7,32)];
-const inYard=a=>a.x>8.2&&a.y<7;
+const inYard=a=>a.x>8.2&&a.x<18.6&&a.y<7;
 // 雨の日はお庭のドアを閉める。外に人がいる間と、出入りの途中は開けておく
 const doorShut=()=>wxNow()=='rain'&&![...kids,...sens].some(a=>a.st=='in'&&(inYard(a)||a.path.some(p=>p[0]>8.2&&p[1]<7)));
 const BUILD=[P(-.35,-.35,H),P(8.2,-.35,H),P(8.2,-.35,0),[70,96],P(18.25,6.65,H),P(18.3,6.65,0),P(18.3,14.3,0),P(-.35,14.3,0),P(-.35,14.3,H-4)];
